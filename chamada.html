@@ -103,6 +103,46 @@ button{font:inherit;color:inherit}
   .eu{width:110px;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
   .bt{width:48px;height:48px}.bt.sair{width:60px}
 }
+
+/* ================= LIQUID GLASS (versão escura para a chamada) ================= */
+body{background:
+  radial-gradient(900px 640px at 8% -10%,rgba(40,200,110,.30),transparent 60%),
+  radial-gradient(800px 700px at 105% 0%,rgba(0,170,160,.22),transparent 60%),
+  radial-gradient(900px 700px at 50% 115%,rgba(0,90,40,.55),transparent 65%),
+  linear-gradient(160deg,#0d2418 0%,#08160f 55%,#050d09 100%)!important}
+body::before,body::after{content:"";position:fixed;z-index:0;border-radius:50%;filter:blur(80px);pointer-events:none}
+body::before{width:42vmax;height:42vmax;left:-14vmax;top:35%;background:rgba(47,220,114,.16);animation:lgc1 30s ease-in-out infinite alternate}
+body::after{width:46vmax;height:46vmax;right:-16vmax;top:-16vmax;background:rgba(0,200,190,.14);animation:lgc2 36s ease-in-out infinite alternate}
+@keyframes lgc1{to{transform:translate(12vmax,-8vmax) scale(1.1)}}
+@keyframes lgc2{to{transform:translate(-10vmax,10vmax) scale(.9)}}
+.entrada,.palco,.fim{position:relative;z-index:1}
+.palco{position:fixed}.fim{position:fixed}
+/* vidro escuro */
+.topo{background:linear-gradient(rgba(8,20,14,.55),rgba(8,20,14,0))!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.topo .st,.tile .nm,.eu span{background:rgba(255,255,255,.10)!important;-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.prev,.tile,.eu{border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.prev{border-radius:24px}.tile{border-radius:22px}.eu{border-radius:18px}
+.form,.espera{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04))!important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.16);border-radius:26px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.06)}
+.form input,.chat input{background:rgba(0,0,0,.28)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+.form input:focus,.chat input:focus{border-color:rgba(47,220,114,.8)!important;box-shadow:0 0 0 3px rgba(47,220,114,.25)}
+.entrar,.fim button,.fim a,.chat form button{background:linear-gradient(180deg,#2fdc72,#00a63e)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px rgba(0,166,62,.35);transition:transform .3s cubic-bezier(.2,.9,.25,1.15),filter .2s}
+.entrar:hover,.fim button:hover,.fim a:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.entrar:active{transform:scale(.98)}
+.aviso{background:rgba(255,200,60,.14)!important;border:1px solid rgba(255,214,90,.35);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.barra{background:rgba(255,255,255,.08)!important;-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)!important}
+.bt{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);transition:transform .3s cubic-bezier(.2,.9,.25,1.15),background .2s}
+.bt:hover{background:rgba(255,255,255,.18)!important;transform:translateY(-2px)}
+.bt:active{transform:scale(.93)}
+.bt[aria-pressed="true"]{background:rgba(255,255,255,.92)!important}
+.bt.off,.bt.sair{background:linear-gradient(180deg,#ff6b6b,#e03131)!important;border-color:rgba(255,255,255,.25)}
+.chat{background:rgba(14,30,22,.55)!important;-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);border:1px solid rgba(255,255,255,.16);border-radius:22px!important;box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18)!important}
+.chat,.chat *{box-sizing:border-box}.chat{grid-template-columns:minmax(0,1fr)}.chat form{min-width:0}.chat form button{flex:none}
+.msg{background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.08)}
+.msg.meu{background:rgba(47,220,114,.25)!important}
+.toast{background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:999px!important}
+.espera .pulso{box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 10px 30px rgba(0,166,62,.4)}
+@media (prefers-reduced-transparency:reduce){.form,.espera,.barra,.chat{background:#122a1c!important;-webkit-backdrop-filter:none;backdrop-filter:none}body::before,body::after{display:none}}
+@media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}.bt,.entrar{transition:none}}
 </style>
 </head>
 <body>
@@ -419,6 +459,10 @@ button{font:inherit;color:inherit}
     '.mud.on{display:flex}'+
     '.painel{position:fixed;inset:0;display:none;flex-direction:column;justify-content:center;gap:12px;padding:12px 14px}'+
     '.aberto .painel{display:flex}.aberto .bola{display:none}'+
+    '.fundo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none}'+
+    '.comvideo .fundo{display:block}.comvideo .painel{justify-content:flex-end;background:linear-gradient(to top,rgba(0,0,0,.65),rgba(0,0,0,0) 70%)}'+
+    '.comvideo .mini{display:none}.comvideo .topo{position:fixed;top:8px;left:10px;right:10px;text-shadow:0 1px 4px #000}'+
+    '.painel{z-index:1}'+
     '.topo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.85rem}.topo span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
     '.mini{width:38px;height:38px;border-radius:50%;overflow:hidden;background:#16a34a;flex:none;position:relative;display:flex;align-items:center;justify-content:center;font-weight:800}.mini video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'+
     '.x{background:#ffffff22;border:0;color:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer;font-size:1rem}'+
@@ -442,7 +486,8 @@ button{font:inherit;color:inherit}
     var mu=d.getElementById('mud');if(mu)mu.classList.toggle('on',!micOn);
     var nm=d.getElementById('pnome');if(nm)nm.textContent=nomeOutro();
     var vr=videoRemoto();
-    ['pv','pv2'].forEach(function(id){var v=d.getElementById(id);if(!v)return;var src=vr?vr.srcObject:null;if(v.srcObject!==src){v.srcObject=src;if(src)v.play().catch(function(){});}v.style.display=src?'':'none';});
+    d.body.classList.toggle('comvideo',!!(vr&&vr.srcObject&&vr.srcObject.getVideoTracks().some(function(t){return t.readyState==='live'&&!t.muted;})));
+    ['pv','pv2','pv3'].forEach(function(id){var v=d.getElementById(id);if(!v)return;var src=vr?vr.srcObject:null;if(v.srcObject!==src){v.srcObject=src;if(src)v.play().catch(function(){});}v.style.display=src?'':'none';});
     var ini=d.getElementById('pini');if(ini)ini.textContent=vr?'':inicial();
     var ini2=d.getElementById('pini2');if(ini2)ini2.textContent=vr?'':inicial();
   };
@@ -464,7 +509,7 @@ button{font:inherit;color:inherit}
     catch(e){toast('Não foi possível abrir a janela flutuante.');return;}
     var d=pipWin.document;d.title='Chamada WhatsMenu';
     var st=d.createElement('style');st.textContent=PIP_CSS;d.head.appendChild(st);
-    d.body.innerHTML='<button class="bola" id="bola" title="Clique para abrir os controles"><div class="circ"><video id="pv" autoplay playsinline muted></video><span id="pini"></span><span class="mud" id="mud">🔇</span></div></button>'+
+    d.body.innerHTML='<video class="fundo" id="pv3" autoplay playsinline muted></video><button class="bola" id="bola" title="Clique para abrir os controles"><div class="circ"><video id="pv" autoplay playsinline muted></video><span id="pini"></span><span class="mud" id="mud">🔇</span></div></button>'+
       '<div class="painel"><div class="topo"><div class="mini"><video id="pv2" autoplay playsinline muted></video><b id="pini2"></b></div><span id="pnome"></span><button class="x" id="pmin" title="Minimizar">–</button></div>'+
       '<div class="bts"><button id="pm">'+IC.mic+'</button><button id="pc">'+IC.cam+'</button><button id="pvolta" title="Voltar para a chamada">'+IC.volta+'</button><button class="sair" id="psair" title="Sair da chamada">'+IC.sair+'</button></div></div>';
     d.getElementById('bola').onclick=function(){pipTamanho(true);};
