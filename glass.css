@@ -176,11 +176,52 @@ details>summary{transition:background .2s}
   box-shadow:var(--lg-sombra),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.15)!important;
   transition:transform .35s var(--lg-ease)!important;
 }
-#iawm-btn{background-color:rgba(12,32,20,.55)!important;color:#fff}
+#iawm-btn{background-color:rgba(12,32,20,.82)!important;color:#fff}
 #rq-btn{background-color:rgba(255,210,60,.78)!important}
 #vz-b{background-color:rgba(255,255,255,.62)!important}
 #iawm-btn:hover,#rq-btn:hover,#vz-b:hover{transform:translateY(-2px) scale(1.03)}
 #iawm-btn:active,#rq-btn:active,#vz-b:active{transform:scale(.95)}
+
+
+/* ---------- painéis "Respostas rápidas" e "IA WM" ---------- */
+#rq,#iawm{
+  background:radial-gradient(520px circle at 20% -10%,rgba(255,255,255,.55),rgba(255,255,255,0) 50%),rgba(240,250,244,.62)!important;
+  -webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%);
+  border:1px solid rgba(255,255,255,.75);border-radius:28px!important;
+  box-shadow:0 30px 80px rgba(0,45,18,.38),0 8px 20px rgba(0,45,18,.2),var(--lg-rim-forte)!important;
+}
+#rq[open],#iawm:not([hidden]),#rq:not([hidden]){animation:lg-abre .38s var(--lg-ease)}
+#rq .hd,#iawm .hd{
+  background:linear-gradient(180deg,rgba(10,40,24,.92),rgba(10,40,24,.84))!important;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.18);
+}
+#iawm .hd{background:linear-gradient(180deg,rgba(0,90,40,.94),rgba(0,78,35,.88))!important}
+#rq .hd .x,#iawm .hd .x{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+#iawm .hd .lim{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.4)!important}
+#iawm .hd .lg{box-shadow:0 0 0 3px rgba(255,255,255,.25),0 4px 10px rgba(0,0,0,.2)!important}
+#rq .busca{background:rgba(255,255,255,.28)!important;border-bottom:1px solid rgba(255,255,255,.6)!important}
+#rq .busca input,#iawm textarea,#iawm .sn input,#iawm .av-f input{
+  background:rgba(255,255,255,.7)!important;border:1px solid rgba(255,255,255,.95)!important;
+  box-shadow:inset 0 1px 3px rgba(0,50,20,.12),inset 0 0 0 1px rgba(0,120,50,.08);border-radius:16px!important}
+#rq .busca input:focus,#iawm textarea:focus{background:rgba(255,255,255,.95)!important;box-shadow:0 0 0 3px rgba(0,166,62,.25)!important}
+#rq .lst,#iawm .ms{background:transparent!important}
+#rq .it{background:rgba(255,255,255,.38);border:1px solid rgba(255,255,255,.65)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8);border-radius:16px!important;transition:background .2s,transform .25s var(--lg-ease)}
+#rq .it+.it{margin-top:8px!important}
+#rq .it:hover,#rq .it.sel{background:rgba(255,255,255,.78)!important;border-color:rgba(0,166,62,.35)!important;transform:translateY(-1px)}
+#rq .it .cat{background:rgba(255,255,255,.7)!important;border-color:rgba(255,255,255,.9)!important}
+#rq .it .cp,#iawm form button,#iawm .av-f button{background:linear-gradient(180deg,#22c55e,#00a63e)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 10px rgba(0,120,45,.25);border-radius:999px!important}
+#iawm form button{border-radius:14px!important}
+#rq .it .cp.ok{background:#14251b!important}
+#iawm .m.b{background:rgba(255,255,255,.72)!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 2px 8px rgba(0,50,20,.08),inset 0 1px 0 #fff}
+#iawm .m.u{background:linear-gradient(180deg,#22c55e,#00a63e)!important;box-shadow:0 4px 12px rgba(0,120,45,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+#iawm .sg button,#iawm .av-b{background:rgba(255,255,255,.6)!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:inset 0 1px 0 #fff;border-radius:14px!important;transition:background .2s,transform .25s var(--lg-ease)}
+#iawm .sg button:hover,#iawm .av-b:hover{background:rgba(255,255,255,.92)!important;transform:translateY(-1px)}
+#iawm .cp{background:rgba(255,255,255,.6)!important}
+#iawm form{background:rgba(245,252,248,.82)!important;border-top:1px solid rgba(255,255,255,.65)!important}
+#rq [class*=rod],#rq footer,#rq .ft{background:rgba(245,252,248,.82)!important;border-top:1px solid rgba(255,255,255,.6)!important}
+#vz-t{background:rgba(12,32,20,.62)!important;-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:1px solid rgba(255,255,255,.2);box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.2)!important}
+@media (prefers-reduced-transparency:reduce){#rq,#iawm{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none!important}}
 
 /* ---------- lente nas bordas (Chrome/Edge): o fundo "dobra" na borda do vidro ---------- */
 .lg-lente .hs-tile,.lg-lente nav.steps a,.lg-lente #iawm-btn,.lg-lente #rq-btn,.lg-lente #vz-b{
