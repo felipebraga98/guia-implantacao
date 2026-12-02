@@ -671,6 +671,7 @@ module.exports = async function handler(req, res) {
       if (r.status === 'aguardando' || r.status === 'pendente') {
         r.status = 'cancelado'; delete r.expirado;
         historico(r, 'Cliente', 'Cancelado pelo cliente');
+        r.motivoCancelamento = 'Cancelado pelo próprio cliente (link do e-mail)'; r.canceladoPor = 'Cliente'; r.canceladoEm = Date.now();
         r.canceladoPeloCliente = true;
         await salvar(r);
         try { await emailCliente('cancelado', r, c); } catch (e) {}
@@ -939,9 +940,17 @@ module.exports = async function handler(req, res) {
         const erro = horarioLivre(c, reservas, r.data, r.hora, r.id, true);
         if (erro) return res.status(409).json({ erro: 'Não dá para reativar: ' + erro.toLowerCase() });
       }
+      // cancelar pela equipe exige o motivo
+      let motivo = '';
+      if (novo === 'cancelado' && antes !== 'cancelado') {
+        motivo = limpa(b.motivo, 500);
+        if (motivo.length < 5) return res.status(400).json({ erro: 'Escreva o motivo do cancelamento (pelo menos 5 letras).' });
+        r.motivoCancelamento = motivo; r.canceladoPor = eu.nome; r.canceladoEm = Date.now();
+      }
+      if (antes === 'cancelado' && novo !== 'cancelado') { delete r.motivoCancelamento; delete r.canceladoPor; delete r.canceladoEm; }
       r.status = novo; r.statusPor = eu.nome; r.statusEm = Date.now();
       if (novo !== 'aguardando' || antes !== 'aguardando') delete r.emAtendimento;
-      historico(r, eu.nome, 'Status: ' + novo);
+      historico(r, eu.nome, 'Status: ' + novo + (motivo ? ' · Motivo: ' + motivo : ''));
       await salvar(r);
       if (novo === 'cancelado' && antes !== 'cancelado' && b.avisar) { try { await emailCliente('cancelado', r, c); } catch (e) {} }
       // não atendeu a ligação: e-mail para o cliente escolher um novo horário (uma vez por horário)
