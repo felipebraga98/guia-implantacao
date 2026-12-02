@@ -146,7 +146,10 @@ a.btn{text-decoration:none;display:inline-block}
 .nums button.num-lk b{display:block;font:800 1.8rem/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--bad)}
 .nums button.num-lk span{color:var(--muted);font-weight:600;font-size:.85rem}
 .nums button.num-lk em{display:block;font-style:normal;font-size:.76rem;font-weight:700;color:var(--bad);margin-top:6px}
-#d-nao{width:min(980px,calc(100vw - 24px))}
+#d-nao{width:min(1500px,calc(100vw - 32px))!important;max-width:none!important}
+#d-nao .tbl{overflow-x:auto}
+#dn2-tab td.mail{white-space:normal;overflow-wrap:anywhere;min-width:180px}
+#dn2-tab .tag{white-space:normal;display:inline-block;line-height:1.3}
 #dn2-tab td,#dn2-tab th{white-space:nowrap}
 #dn2-tab td.cli{white-space:normal;min-width:190px}
 #dn2-tab td.sit{white-space:normal;min-width:130px}
@@ -976,7 +979,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
       var msg='Olá, '+String(r.nome||'').split(' ')[0]+'! Aqui é da WhatsMenu. Tentamos falar com você no atendimento agendado do dia '+br(r.data)+' às '+r.hora+', mas não conseguimos contato. Vamos remarcar um novo horário para concluir sua implantação?';
       return '<tr><td class="cli"><b>'+esc(r.nome)+'</b>'+(lojaOk(r)?'<br><span class="muted">'+esc(lojaOk(r))+'</span>':'')+
         '<div class="acoes" style="margin-top:6px">'+(r.whatsapp?'<a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r,msg)+'">WhatsApp</a>':'')+'<button class="btn g sm" type="button" data-abre="'+r.id+'">Abrir</button></div></td>'+
-        '<td data-l="WhatsApp">'+esc(r.whatsapp||'—')+'</td><td data-l="E-mail">'+esc(r.email||'—')+'</td><td data-l="Agendado para">'+brAno(r.data)+' '+esc(r.hora)+'</td><td data-l="Consultor">'+esc(r.consultorNome||'—')+'</td><td data-l="Tentativas" style="text-align:center">'+x.n+'</td>'+
+        '<td data-l="WhatsApp">'+esc(r.whatsapp||'—')+'</td><td class="mail" data-l="E-mail">'+esc(r.email||'—')+'</td><td data-l="Agendado para">'+brAno(r.data)+' '+esc(r.hora)+'</td><td data-l="Consultor">'+esc(r.consultorNome||'—')+'</td><td data-l="Tentativas" style="text-align:center">'+x.n+'</td>'+
         '<td class="sit" data-l="Situação"><span class="tag '+(x.atendido?'t-atendido':x.reagendou?'t-rem':'t-nao-atendeu')+'">'+esc(situacao(x))+'</span></td></tr>';
     }).join(''):'<tr><td colspan="7" class="muted" style="text-align:center;padding:18px">Nenhum cliente nesse período 🎉</td></tr>';
     return l;
