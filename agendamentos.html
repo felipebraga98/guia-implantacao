@@ -304,7 +304,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
       <div class="legenda">
         <span><i style="background:var(--blue)"></i>Aguardando (vai ser atendido)</span><span><i style="background:var(--amarelo)"></i>Em atendimento (já puxado por alguém)</span>
         <span><i style="background:var(--bad)"></i>Não atendeu / precisa reagendar</span><span><i style="background:var(--green)"></i>Atendido (concluído)</span><span><i style="background:var(--violet)"></i>Esperando confirmação do e-mail</span>
-        <span><i style="background:#9aa8a0"></i>Cancelado</span><span>Clique num horário vazio para agendar ou bloquear.</span>
+        <span><i style="background:#9aa8a0"></i>Cancelado</span><span>Clique num horário vazio para agendar (administradores também podem bloquear).</span>
       </div>
     </section>
 
@@ -718,13 +718,16 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
   function menuCel(c,x,y){
     var m=$('menu-cel'),d=c.dataset.d,h=c.dataset.h,blq=c.classList.contains('bloq'),diaBlq=bloqueado(d,'*')&&((config.bloqueios[d]||[]).indexOf('*')>=0);
     m.innerHTML='<div style="padding:6px 12px;font-weight:800">'+DSL[dow(d)]+', '+br(d)+' às '+h+'</div>'+
-      (blq?'<button type="button" data-a="liberar">✅ Liberar este horário</button>':'<button type="button" data-a="novo">➕ Agendar um cliente aqui</button><button type="button" data-a="bloquear">⛔ Bloquear este horário</button>')+
-      '<button type="button" data-a="dia">'+(diaBlq?'✅ Liberar o dia todo':'⛔ Bloquear o dia todo')+'</button>';
+      (eu&&eu.admin?
+        (blq?'<button type="button" data-a="liberar">✅ Liberar este horário</button>':'<button type="button" data-a="novo">➕ Agendar um cliente aqui</button><button type="button" data-a="bloquear">⛔ Bloquear este horário</button>')+
+        '<button type="button" data-a="dia">'+(diaBlq?'✅ Liberar o dia todo':'⛔ Bloquear o dia todo')+'</button>'
+      :(blq?'<div style="padding:4px 12px 8px;color:var(--muted);font-size:.85rem;max-width:230px">⛔ Horário bloqueado. Só um administrador pode liberar.</div>':'<button type="button" data-a="novo">➕ Agendar um cliente aqui</button>'));
     m.hidden=false;
     m.style.left=Math.max(8,Math.min(x,innerWidth-240))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-m.offsetHeight-10))+'px';
     m.onclick=async function(ev){
       var b=ev.target.closest('button[data-a]');if(!b)return;m.hidden=true;
       if(b.dataset.a==='novo'){abreNovo(d,h);return;}
+      if(!(eu&&eu.admin)){toast('Só administradores podem bloquear ou liberar horários.');return;}
       var lib=b.dataset.a==='liberar'||(b.dataset.a==='dia'&&diaBlq);
       try{
         var j=await api('POST','bloqueio',{data:d,hora:b.dataset.a==='dia'?'*':h,liberar:lib});
