@@ -1057,7 +1057,8 @@ module.exports = async function handler(req, res) {
     }
 
     if (acao === 'bloqueio' && req.method === 'POST') {
-      // qualquer pessoa da equipe pode bloquear ou liberar um horário específico
+      // só administradores bloqueiam ou liberam horários e dias
+      if (!eu.admin) return res.status(403).json({ erro: 'Só administradores podem bloquear ou liberar horários.' });
       const b = lerBody(req);
       const data = limpa(b.data, 10), hora = limpa(b.hora, 5);
       if (!DATA_RE.test(data) || !(hora === '*' || HORA_RE.test(hora))) return res.status(400).json({ erro: 'Dia ou horário inválido.' });
