@@ -21,6 +21,7 @@ const K = {
   emails: 'impl:emails',                 // e-mail -> usuário
   reset: (t) => 'impl:reset:' + t,       // link de redefinição (vale 1 hora)
   limite: (k) => 'impl:lim:' + k,
+  statusOpcoes: 'impl:status-opcoes',   // questões criadas pela equipe (JSON)
 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SESSAO_DIAS = 30;
@@ -406,6 +407,35 @@ module.exports = async function handler(req, res) {
       await redis(['HSET', K.usuarios, eu.usuario, JSON.stringify(user)]);
       await redis(['HSET', K.emails, email, eu.usuario]);
       return res.status(200).json({ ok: true, email });
+    }
+
+    // ---------- questões (status) criadas pela equipe ----------
+    if (acao === 'status-opcoes') {
+      let opcoes = [];
+      try { opcoes = JSON.parse((await redis(['GET', K.statusOpcoes])) || '[]'); } catch (e) { opcoes = []; }
+      if (!Array.isArray(opcoes)) opcoes = [];
+      if (req.method === 'GET') return res.status(200).json({ opcoes });
+      const nome = limpa(body.nome, 60);
+      if (!nome) return res.status(400).json({ erro: 'Escreva o nome da questão.' });
+      const igual = (x) => String(x.nome).toLowerCase() === nome.toLowerCase();
+      if (req.method === 'POST') {
+        if (opcoes.some(igual)) return res.status(200).json({ opcoes });
+        if (opcoes.length >= 60) return res.status(400).json({ erro: 'Limite de 60 questões. Peça para um administrador apagar alguma.' });
+        opcoes.push({ nome, criadoPor: eu.nome, criadoEm: agora() });
+        await redis(['SET', K.statusOpcoes, JSON.stringify(opcoes)]);
+        await registrarLog(`${eu.nome} criou a questão "${nome}"`);
+        return res.status(201).json({ opcoes });
+      }
+      if (req.method === 'DELETE') {
+        const alvo = opcoes.find(igual);
+        if (!alvo) return res.status(200).json({ opcoes });
+        if (!eu.admin && alvo.criadoPor !== eu.nome) return res.status(403).json({ erro: 'Só um administrador ou quem criou pode apagar essa questão.' });
+        opcoes = opcoes.filter((x) => !igual(x));
+        await redis(['SET', K.statusOpcoes, JSON.stringify(opcoes)]);
+        await registrarLog(`${eu.nome} apagou a questão "${nome}"`);
+        return res.status(200).json({ opcoes });
+      }
+      return res.status(405).json({ erro: 'Método não permitido.' });
     }
 
     if (acao === 'sair' && req.method === 'POST') {

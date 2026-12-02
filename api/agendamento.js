@@ -102,7 +102,7 @@ function normalizaConfig(b, atual) {
   const c = {};
   c.horarios = {};
   for (let d = 0; d < 7; d++) c.horarios[d] = validaFaixas(b.horarios && b.horarios[d]);
-  c.passo = [15, 20, 30, 45, 60].includes(Number(b.passo)) ? Number(b.passo) : atual.passo;
+  c.passo = (Number(b.passo) >= 5 && Number(b.passo) <= 60 && Number(b.passo) % 5 === 0) ? Number(b.passo) : atual.passo; // 5, 10, 15 … 60
   c.vagas = n(b.vagas, 1, 20, atual.vagas);
   c.vagasEquipe = n(b.vagasEquipe, 0, 20, atual.vagasEquipe == null ? 2 : atual.vagasEquipe);
   c.maxPorDia = n(b.maxPorDia, 0, 200, atual.maxPorDia);
