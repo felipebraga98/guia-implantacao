@@ -9,8 +9,8 @@
   --lg-tint:255,255,255;
   --lg-a:.46;            /* vidro claro (cartões de atalho, pílulas) */
   --lg-a-texto:.80;      /* vidro firme (cartões com muito texto) */
-  --lg-blur:24px;
-  --lg-sat:190%;
+  --lg-blur:14px;       /* desfoque menor = muito mais leve para o computador */
+  --lg-sat:160%;
   --lg-rim:inset 0 1px 0 rgba(255,255,255,.95),inset 1px 0 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.22);
   --lg-rim-forte:inset 0 1.5px 0 #fff,inset 1.5px 0 0 rgba(255,255,255,.55),inset -1px 0 0 rgba(255,255,255,.18),inset 0 -1.5px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.3);
   --lg-sombra:0 1px 1px rgba(0,40,15,.10),0 6px 14px rgba(0,50,20,.14),0 22px 48px rgba(0,50,20,.22);
@@ -27,15 +27,21 @@ body{
     radial-gradient(900px 800px at 104% 6%,rgba(0,205,185,.50),transparent 60%),
     radial-gradient(1000px 760px at 46% 112%,rgba(0,95,38,.85),transparent 62%),
     linear-gradient(158deg,#22cc62 0%,#00a63e 42%,#008a3b 78%,#00702f 100%)!important;
-  background-attachment:fixed!important;
   min-height:100vh;
 }
-.lg-fundo{position:fixed;inset:-10%;z-index:-1;pointer-events:none;overflow:hidden}
-.lg-fundo i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75;will-change:transform}
-.lg-fundo i:nth-child(1){width:46vmax;height:46vmax;left:-12vmax;top:30%;background:radial-gradient(circle,rgba(255,232,96,.65),rgba(255,232,96,0) 70%);animation:lg-flutua1 26s ease-in-out infinite alternate}
-.lg-fundo i:nth-child(2){width:52vmax;height:52vmax;right:-16vmax;top:-14vmax;background:radial-gradient(circle,rgba(110,255,215,.55),rgba(110,255,215,0) 70%);animation:lg-flutua2 32s ease-in-out infinite alternate}
-.lg-fundo i:nth-child(3){width:40vmax;height:40vmax;right:8%;bottom:-18vmax;background:radial-gradient(circle,rgba(40,120,255,.28),rgba(40,120,255,0) 70%);animation:lg-flutua3 38s ease-in-out infinite alternate}
-.lg-fundo i:nth-child(4){width:34vmax;height:34vmax;left:30%;top:-10vmax;background:radial-gradient(circle,rgba(255,255,255,.35),rgba(255,255,255,0) 70%);animation:lg-flutua2 44s ease-in-out infinite alternate-reverse}
+/* com a camada .lg-fundo (criada pelo glass.js) o gradiente fica nela, parado, sem repintar ao rolar */
+html.lg-ok body{background:transparent!important}
+.lg-fundo{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;
+  background:
+    radial-gradient(1100px 760px at 6% -8%,rgba(205,255,120,.62),transparent 58%),
+    radial-gradient(900px 800px at 104% 6%,rgba(0,205,185,.50),transparent 60%),
+    radial-gradient(1000px 760px at 46% 112%,rgba(0,95,38,.85),transparent 62%),
+    linear-gradient(158deg,#22cc62 0%,#00a63e 42%,#008a3b 78%,#00702f 100%)}
+.lg-fundo i{position:absolute;border-radius:50%;opacity:.75}
+.lg-fundo i:nth-child(1){width:46vmax;height:46vmax;left:-12vmax;top:30%;background:radial-gradient(circle,rgba(255,232,96,.65),rgba(255,232,96,0) 70%)}
+.lg-fundo i:nth-child(2){width:52vmax;height:52vmax;right:-16vmax;top:-14vmax;background:radial-gradient(circle,rgba(110,255,215,.55),rgba(110,255,215,0) 70%)}
+.lg-fundo i:nth-child(3){width:40vmax;height:40vmax;right:8%;bottom:-18vmax;background:radial-gradient(circle,rgba(40,120,255,.28),rgba(40,120,255,0) 70%)}
+.lg-fundo i:nth-child(4){width:34vmax;height:34vmax;left:30%;top:-10vmax;background:radial-gradient(circle,rgba(255,255,255,.35),rgba(255,255,255,0) 70%)}
 @keyframes lg-flutua1{to{transform:translate(14vmax,-8vmax) scale(1.15)}}
 @keyframes lg-flutua2{to{transform:translate(-12vmax,10vmax) scale(.9)}}
 @keyframes lg-flutua3{to{transform:translate(-16vmax,-6vmax) scale(1.2)}}
@@ -112,7 +118,7 @@ nav.steps a.rr-nav{
 }
 nav.steps .flow-menu{
   background:rgba(255,255,255,.80)!important;
-  -webkit-backdrop-filter:blur(30px) saturate(200%);backdrop-filter:blur(30px) saturate(200%);
+  -webkit-backdrop-filter:blur(16px) saturate(200%);backdrop-filter:blur(16px) saturate(200%);
   border:1px solid rgba(255,255,255,.85)!important;border-radius:20px!important;
   box-shadow:var(--lg-sombra-alta),var(--lg-rim)!important;
 }
@@ -163,7 +169,7 @@ dialog[open]{animation:lg-abre .38s var(--lg-ease)}
   background:rgba(15,40,25,.62)!important;color:#fff!important;
   border:1px solid rgba(255,255,255,.25)!important;border-radius:999px!important;
   box-shadow:0 12px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.25)!important;
-  -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  -webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);
 }
 details>summary{transition:background .2s}
 
@@ -186,14 +192,14 @@ details>summary{transition:background .2s}
 /* ---------- painéis "Respostas rápidas" e "IA WM" ---------- */
 #rq,#iawm{
   background:radial-gradient(520px circle at 20% -10%,rgba(255,255,255,.55),rgba(255,255,255,0) 50%),rgba(240,250,244,.62)!important;
-  -webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%);
+  -webkit-backdrop-filter:blur(16px) saturate(190%);backdrop-filter:blur(16px) saturate(190%);
   border:1px solid rgba(255,255,255,.75);border-radius:28px!important;
   box-shadow:0 30px 80px rgba(0,45,18,.38),0 8px 20px rgba(0,45,18,.2),var(--lg-rim-forte)!important;
 }
 #rq[open],#iawm:not([hidden]),#rq:not([hidden]){animation:lg-abre .38s var(--lg-ease)}
 #rq .hd,#iawm .hd{
   background:linear-gradient(180deg,rgba(10,40,24,.92),rgba(10,40,24,.84))!important;
-  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
   box-shadow:inset 0 -1px 0 rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.18);
 }
 #iawm .hd{background:linear-gradient(180deg,rgba(0,90,40,.94),rgba(0,78,35,.88))!important}
@@ -220,14 +226,8 @@ details>summary{transition:background .2s}
 #iawm .cp{background:rgba(255,255,255,.6)!important}
 #iawm form{background:rgba(245,252,248,.82)!important;border-top:1px solid rgba(255,255,255,.65)!important}
 #rq [class*=rod],#rq footer,#rq .ft{background:rgba(245,252,248,.82)!important;border-top:1px solid rgba(255,255,255,.6)!important}
-#vz-t{background:rgba(12,32,20,.62)!important;-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:1px solid rgba(255,255,255,.2);box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.2)!important}
+#vz-t{background:rgba(12,32,20,.62)!important;-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);border:1px solid rgba(255,255,255,.2);box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.2)!important}
 @media (prefers-reduced-transparency:reduce){#rq,#iawm{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none!important}}
-
-/* ---------- lente nas bordas (Chrome/Edge): o fundo "dobra" na borda do vidro ---------- */
-.lg-lente .hs-tile,.lg-lente nav.steps a,.lg-lente #iawm-btn,.lg-lente #rq-btn,.lg-lente #vz-b{
-  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat));
-  backdrop-filter:url(#lg-lente) blur(var(--lg-blur)) saturate(var(--lg-sat));
-}
 
 /* ---------- acessibilidade e navegadores sem desfoque ---------- */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -246,7 +246,11 @@ details>summary{transition:background .2s}
   dialog[open]{animation:none}
 }
 @media (max-width:560px){
-  :root{--lg-blur:18px;--lg-raio:22px}
-  .lg-fundo i{filter:blur(50px)}
+  :root{--lg-blur:10px;--lg-raio:22px}
 }
+.lg-leve .card,.lg-leve section.card,.lg-leve .hs-tile,.lg-leve dialog,.lg-leve nav.steps a,.lg-leve #rq,.lg-leve #iawm,.lg-leve #iawm-btn,.lg-leve #rq-btn,.lg-leve #vz-b,.lg-leve #vz-t,.lg-leve header,.lg-leve .bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lg-leve .card,.lg-leve section.card,.lg-leve dialog,.lg-leve #rq,.lg-leve #iawm{background-color:rgba(248,253,250,.97)!important}
+.lg-leve .hs-tile{background-color:rgba(255,255,255,.88)!important}
+.lg-leve .lg-fundo i{display:none}
+.lg-leve *{transition-duration:0s!important}
 @media print{.lg-fundo{display:none}body{background:#fff!important}}
