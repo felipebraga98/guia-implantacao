@@ -140,6 +140,20 @@ a.btn{text-decoration:none;display:inline-block}
 .nums div{background:var(--green-tint);border-radius:12px;padding:12px 14px}
 .nums b{display:block;font:800 1.8rem/1 var(--f-display);font-variant-numeric:tabular-nums}
 .nums span{color:var(--muted);font-weight:600;font-size:.85rem}
+.nums button.num-lk{all:unset;box-sizing:border-box;cursor:pointer;display:block;background:var(--bad-soft);border-radius:12px;padding:12px 14px;outline-offset:2px;transition:transform .15s,box-shadow .15s}
+.nums button.num-lk:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.nums button.num-lk:focus-visible{outline:3px solid var(--bad)}
+.nums button.num-lk b{display:block;font:800 1.8rem/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--bad)}
+.nums button.num-lk span{color:var(--muted);font-weight:600;font-size:.85rem}
+.nums button.num-lk em{display:block;font-style:normal;font-size:.76rem;font-weight:700;color:var(--bad);margin-top:6px}
+#d-nao{width:min(980px,calc(100vw - 24px))}
+#dn2-tab td,#dn2-tab th{white-space:nowrap}
+#dn2-tab td.cli{white-space:normal;min-width:190px}
+#dn2-tab td.sit{white-space:normal;min-width:130px}
+#dn2-tab td,#dn2-tab th{padding-left:8px;padding-right:8px}
+#dn2-tab .acoes{display:flex;gap:6px;justify-content:flex-start;flex-wrap:nowrap}
+@media(max-width:700px){#dn2-tab thead{display:none}#dn2-tab,#dn2-tab tbody,#dn2-tab tr,#dn2-tab td{display:block;width:100%}#dn2-tab tr{padding:10px 4px;border-bottom:1px solid var(--line)}#dn2-tab td{white-space:normal!important;padding:3px 8px;text-align:left!important;min-width:0!important}#dn2-tab td[data-l]::before{content:attr(data-l) ': ';font-weight:700;color:var(--muted);font-size:.8rem}}
+.t-rem{background:var(--green-tint);color:var(--green-deep)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
 .barras{display:grid;gap:6px}
 .barra{display:grid;grid-template-columns:110px 1fr 44px;gap:8px;align-items:center;font-size:.86rem}
@@ -333,7 +347,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
       <div class="cfg-parte" id="parte-regras" data-parte="regras" hidden>
         <h3 class="cfg-tit">⚙️ Regras</h3>
       <div class="regras">
-        <label>Começar um horário a cada<select id="c-passo"><option value="15">15 minutos</option><option value="20">20 minutos</option><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">60 minutos</option></select></label>
+        <label>Começar um horário a cada<select id="c-passo"><option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15">15 minutos</option><option value="20">20 minutos</option><option value="25">25 minutos</option><option value="30">30 minutos</option><option value="35">35 minutos</option><option value="40">40 minutos</option><option value="45">45 minutos</option><option value="50">50 minutos</option><option value="55">55 minutos</option><option value="60">60 minutos</option></select></label>
         <label>Clientes no mesmo horário<input id="c-vagas" type="number" min="1" max="20"></label>
         <label title="Vagas a mais em cada horário que só a equipe enxerga, para encaixes. O cliente e a IA não usam.">Vagas extras por horário (só equipe)<input id="c-vagas-eq" type="number" min="0" max="20"></label>
         <label title="Deixe em branco ou 0 para não ter limite">Máximo de atendimentos por dia<input id="c-max" type="number" min="0" max="200" placeholder="Sem limite"></label>
@@ -514,6 +528,21 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
   <p class="msg" id="dn-msg" role="status"></p>
   <div class="row"><button class="btn" type="submit" id="dn-ok">Agendar</button></div>
 </form></dialog>
+
+<dialog id="d-nao"><div class="dlg">
+  <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+  <h2 style="margin:0">Clientes que não atenderam</h2>
+  <p class="muted" style="margin:0" id="dn2-sub"></p>
+  <div class="row" style="align-items:center">
+    <label class="chk" style="margin:0"><input type="checkbox" id="dn2-pend" checked> Só quem ainda não fez a implantação (esconde quem foi atendido depois)</label>
+  </div>
+  <div class="row">
+    <button class="btn y sm" type="button" id="dn2-copiar">📋 Copiar lista para o relatório</button>
+    <button class="btn g sm" type="button" id="dn2-csv">⬇️ Baixar planilha (.csv)</button>
+  </div>
+  <div class="tbl"><table id="dn2-tab"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>E-mail</th><th>Agendado para</th><th>Consultor</th><th>Tentativas</th><th>Situação</th></tr></thead><tbody id="dn2-corpo"></tbody></table></div>
+  <p class="muted" style="margin:0;font-size:.82rem">A lista segue o período e o filtro de consultor escolhidos em Indicadores. Se o mesmo cliente não atendeu mais de uma vez, aparece uma linha só, com o agendamento mais recente.</p>
+</div></dialog>
 
 <dialog id="d-conf"><form method="dialog" class="dlg">
   <h2 id="dc-tit"></h2><p style="margin:0" id="dc-tx"></p>
@@ -885,7 +914,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     var link=it.filter(function(r){return r.origem!=='equipe'}).length;
     var taxa=at+na?Math.round(at/(at+na)*100)+'%':'—';
     $('ind-nums').innerHTML=[[ag,'agendados'],[at,'atendidos'],[na,'não atenderam'],[ca,'cancelados'],[taxa,'comparecimento'],[rem,'remarcados'],[link+' / '+(it.length-link),'pelo link / pela equipe'],[aguard,'já passaram sem status']]
-      .map(function(n){return '<div><b>'+n[0]+'</b><span>'+n[1]+'</span></div>'}).join('');
+      .map(function(n){return n[1]==='não atenderam'?'<button type="button" class="num-lk" id="ind-nao" title="Ver a lista de clientes que não atenderam"><b>'+n[0]+'</b><span>'+n[1]+'</span><em>Ver clientes →</em></button>':'<div><b>'+n[0]+'</b><span>'+n[1]+'</span></div>'}).join('');
     var val=it.filter(function(r){return r.status!=='cancelado'});
     barras('ind-dow',[1,2,3,4,5,6,0].map(function(w){return [DSL[w],val.filter(function(r){return dow(r.data)===w}).length]}).filter(function(p,i){return p[1]||i<6}));
     var hs={};val.forEach(function(r){var k=r.hora.slice(0,2)+'h';hs[k]=(hs[k]||0)+1;});
@@ -903,6 +932,53 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     $('ind-sem').innerHTML=linhas.join('');
   }
   $('f-per').onchange=renderInd;
+
+  // ---------- lista de quem não atendeu ----------
+  function lojaOk(r){return r.loja&&r.loja!=='—'?r.loja:'';}
+  function chaveCli(r){var n=String(r.whatsapp||'').replace(/\D/g,'').slice(-8);return n.length>=8?'t'+n:'e'+String(r.email||r.nome||r.id).trim().toLowerCase();}
+  function listaNao(){
+    var dias=+$('f-per').value,hoje=hojeBR(),ini=somaDias(hoje,-dias+1),so=$('dn2-pend').checked;
+    var todos=filtrados(),porCli={};
+    todos.filter(function(r){return r.status==='nao-atendeu'&&r.data>=ini&&r.data<=hoje;}).forEach(function(r){
+      var k=chaveCli(r),x=porCli[k];
+      if(!x)porCli[k]={r:r,n:1};else{x.n++;if(inicioMs(r)>inicioMs(x.r))x.r=r;}
+    });
+    var out=[];
+    Object.keys(porCli).forEach(function(k){
+      var x=porCli[k],depois=lista.filter(function(o){return o.id!==x.r.id&&chaveCli(o)===k&&inicioMs(o)>inicioMs(x.r);});
+      x.atendido=depois.some(function(o){return o.status==='atendido';});
+      x.reagendou=depois.filter(function(o){return o.status==='aguardando'||o.status==='pendente';}).sort(function(a,b){return inicioMs(a)-inicioMs(b);})[0]||null;
+      if(so&&x.atendido)return;
+      out.push(x);
+    });
+    return out.sort(function(a,b){return inicioMs(b.r)-inicioMs(a.r);});
+  }
+  function situacao(x){return x.atendido?'Atendido depois':x.reagendou?'Reagendou para '+br(x.reagendou.data)+' '+x.reagendou.hora:'Sem novo agendamento';}
+  function pintaNao(){
+    var l=listaNao(),dias=+$('f-per').value;
+    $('dn2-sub').textContent=l.length+' cliente(s) · últimos '+dias+' dias'+($('f-cons').value?' · filtro de consultor aplicado':'');
+    $('dn2-corpo').innerHTML=l.length?l.map(function(x){var r=x.r;
+      var msg='Olá, '+String(r.nome||'').split(' ')[0]+'! Aqui é da WhatsMenu. Tentamos falar com você no atendimento agendado do dia '+br(r.data)+' às '+r.hora+', mas não conseguimos contato. Vamos remarcar um novo horário para concluir sua implantação?';
+      return '<tr><td class="cli"><b>'+esc(r.nome)+'</b>'+(lojaOk(r)?'<br><span class="muted">'+esc(lojaOk(r))+'</span>':'')+
+        '<div class="acoes" style="margin-top:6px">'+(r.whatsapp?'<a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r,msg)+'">WhatsApp</a>':'')+'<button class="btn g sm" type="button" data-abre="'+r.id+'">Abrir</button></div></td>'+
+        '<td data-l="WhatsApp">'+esc(r.whatsapp||'—')+'</td><td data-l="E-mail">'+esc(r.email||'—')+'</td><td data-l="Agendado para">'+brAno(r.data)+' '+esc(r.hora)+'</td><td data-l="Consultor">'+esc(r.consultorNome||'—')+'</td><td data-l="Tentativas" style="text-align:center">'+x.n+'</td>'+
+        '<td class="sit" data-l="Situação"><span class="tag '+(x.atendido?'t-atendido':x.reagendou?'t-rem':'t-nao-atendeu')+'">'+esc(situacao(x))+'</span></td></tr>';
+    }).join(''):'<tr><td colspan="7" class="muted" style="text-align:center;padding:18px">Nenhum cliente nesse período 🎉</td></tr>';
+    return l;
+  }
+  $('v-indicadores').addEventListener('click',function(e){if(e.target.closest('#ind-nao')){pintaNao();$('d-nao').showModal();}});
+  $('dn2-pend').onchange=pintaNao;
+  $('dn2-corpo').addEventListener('click',function(e){var b=e.target.closest('[data-abre]');if(b)abreDet(b.dataset.abre);});
+  $('d-det').addEventListener('close',function(){if($('d-nao').open)pintaNao();});
+  $('dn2-copiar').onclick=function(){var l=listaNao();if(!l.length){toast('A lista está vazia.');return;}
+    var txt='CLIENTES QUE NÃO ATENDERAM: últimos '+$('f-per').value+' dias ('+l.length+')\n\n'+l.map(function(x,i){var r=x.r;
+      return (i+1)+'. '+r.nome+(lojaOk(r)?' ('+lojaOk(r)+')':'')+'\n   WhatsApp: '+(r.whatsapp||'—')+' · E-mail: '+(r.email||'—')+'\n   Agendado: '+brAno(r.data)+' às '+r.hora+' · Consultor: '+(r.consultorNome||'—')+' · Tentativas: '+x.n+'\n   Situação: '+situacao(x);}).join('\n\n');
+    copia(txt,'Lista copiada! É só colar no relatório.');};
+  $('dn2-csv').onclick=function(){var l=listaNao();if(!l.length){toast('A lista está vazia.');return;}
+    var c=function(v){v=String(v==null?'':v);return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    var linhas=[['Cliente','Loja','WhatsApp','E-mail','Data','Hora','Consultor','Tipo','Tentativas','Situação','Código']].concat(l.map(function(x){var r=x.r;return [r.nome,lojaOk(r),r.whatsapp||'',r.email||'',brAno(r.data),r.hora,r.consultorNome||'',r.tipoNome||'',x.n,situacao(x),r.id];}));
+    var blob=new Blob(['\ufeff'+linhas.map(function(l){return l.map(c).join(';')}).join('\r\n')],{type:'text/csv;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='clientes-nao-atenderam-'+hojeBR()+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);};
 
   // ---------- configurações ----------
   function clone(o){return JSON.parse(JSON.stringify(o));}
