@@ -546,6 +546,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
 
 <dialog id="d-conf"><form method="dialog" class="dlg">
   <h2 id="dc-tit"></h2><p style="margin:0" id="dc-tx"></p>
+  <label id="dc-mot-l" hidden style="display:grid;gap:4px">Motivo do cancelamento <span class="muted" style="font-weight:600;font-size:.82rem">(obrigatório, fica no histórico)</span>
+    <textarea id="dc-mot" rows="3" maxlength="500" placeholder="Ex.: cliente pediu para remarcar depois, desistiu, agendou duplicado…"></textarea></label>
+  <p id="dc-mot-err" role="alert" style="margin:0;color:var(--bad);font-weight:700;font-size:.85rem" hidden>Escreva o motivo do cancelamento (pelo menos 5 letras).</p>
   <label class="chk" id="dc-av-l"><input type="checkbox" id="dc-av" checked> Avisar o cliente por e-mail</label>
   <div class="row" style="justify-content:flex-end"><button class="btn g" value="nao">Voltar</button><button class="btn r" value="sim" id="dc-sim">Confirmar</button></div>
 </form></dialog>
@@ -761,6 +764,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
           return '<div class="item '+r.status+(ema?' em-atend':'')+'"><div class="h">'+r.hora+'<small>até '+r.fim+'</small></div>'+
             '<div><b>'+esc(r.nome)+'</b> · '+esc(r.loja)+'<span class="tag t-'+r.status+'">'+ROT[r.status]+'</span>'+(ema?'<span class="tag t-emat">🟡 Em atendimento com '+esc(r.emAtendimento.por)+'</span>':'')+(r.consultorNome?'<span class="tag t-cons">'+esc(r.consultorNome)+'</span>':'')+
             '<div class="ct">'+esc(r.tipoNome||'Atendimento')+' · '+esc(r.whatsapp)+(r.email?' · '+esc(r.email):'')+' · cód. '+esc(r.id)+(r.origem==='equipe'?' · agendado pela equipe':r.origem==='touschat'?' · agendado pela IA (WhatsApp)':'')+'</div>'+
+            (r.status==='cancelado'&&r.motivoCancelamento?'<div class="nt" style="color:var(--bad)">Motivo do cancelamento: '+esc(r.motivoCancelamento)+'</div>':'')+
             (r.notas?'<div class="nt">'+esc(r.notas)+'</div>':'')+'</div>'+
             '<div class="acoes"><a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r)+'">WhatsApp</a>'+(r.salaWhatsMenu&&r.status==='aguardando'?'<a class="btn g sm" target="_blank" rel="noopener" href="'+esc(r.salaWhatsMenu)+'">📹 Chamada</a>':'')+
             (r.status==='aguardando'?(ema?'<button class="btn g sm" type="button" data-puxa="soltar" data-id="'+r.id+'">Soltar</button>':'<button class="btn y sm" type="button" data-puxa="puxar" data-id="'+r.id+'">🟡 Puxar para mim</button>')+'<button class="btn g sm" type="button" data-st="atendido" data-id="'+r.id+'">✓ Atendido</button><button class="btn g sm" type="button" data-st="nao-atendeu" data-id="'+r.id+'">Não atendeu</button>':'')+
@@ -781,17 +785,24 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
   $('f-cons').onchange=function(){lsSet('ag-cons',this.value);render();};
 
   // ---------- detalhes ----------
-  function confirma(tit,tx,botao,comAviso){
+  var pedeMotivo=false;
+  function confirma(tit,tx,botao,comAviso,motivo){
     return new Promise(function(ok){var d=$('d-conf');$('dc-tit').textContent=tit;$('dc-tx').textContent=tx;$('dc-sim').textContent=botao;$('dc-av-l').hidden=!comAviso;$('dc-av').checked=true;
-      d.returnValue='';d.showModal();d.addEventListener('close',function h(){d.removeEventListener('close',h);ok(d.returnValue==='sim'?{avisar:!!comAviso&&$('dc-av').checked}:null);});});
+      pedeMotivo=!!motivo;$('dc-mot-l').hidden=!pedeMotivo;$('dc-mot-l').style.display=pedeMotivo?'grid':'none';$('dc-mot').value='';$('dc-mot-err').hidden=true;
+      d.returnValue='';d.showModal();if(pedeMotivo)setTimeout(function(){$('dc-mot').focus();},50);
+      d.addEventListener('close',function h(){d.removeEventListener('close',h);ok(d.returnValue==='sim'?{avisar:!!comAviso&&$('dc-av').checked,motivo:$('dc-mot').value.trim()}:null);});});
   }
+  // com motivo obrigatório, não deixa confirmar vazio
+  $('dc-sim').addEventListener('click',function(e){if(pedeMotivo&&$('dc-mot').value.trim().length<5){e.preventDefault();$('dc-mot-err').hidden=false;$('dc-mot').focus();}});
+  $('dc-mot').addEventListener('input',function(){if(this.value.trim().length>=5)$('dc-mot-err').hidden=true;});
   function abreDet(id){
     var r=lista.find(function(x){return x.id===id});if(!r)return;atual=r;
     $('dd-tit').textContent=r.nome+' · '+r.loja;
     $('dd-tags').innerHTML='<span class="tag t-'+r.status+'" style="margin:0">'+ROT[r.status]+'</span>'+(emAt(r)?'<span class="tag t-emat">🟡 Em atendimento com '+esc(r.emAtendimento.por)+'</span>':'')+(r.consultorNome?'<span class="tag t-cons">'+esc(r.consultorNome)+'</span>':'')+(r.alarmeParado?'<span class="tag t-cons">Alarme parado por '+esc(r.alarmeParado.por)+'</span>':'');
     $('dd-info').innerHTML='<dt>Quando</dt><dd>'+esc(cap(r.rotulo))+', das '+r.hora+' às '+r.fim+'</dd><dt>Tipo</dt><dd>'+esc(r.tipoNome||'Atendimento')+'</dd>'+
       '<dt>WhatsApp</dt><dd>'+esc(r.whatsapp)+'</dd><dt>E-mail</dt><dd>'+esc(r.email||'—')+'</dd><dt>Código</dt><dd>'+esc(r.id)+' · '+(r.origem==='equipe'?'agendado pela equipe':r.origem==='touschat'?'agendado pela IA (WhatsApp)':r.origem==='google'?'importado do Google':'agendado pelo link')+'</dd>'+
-      (r.statusPor?'<dt>Status</dt><dd>'+ROT[r.status]+' por '+esc(r.statusPor)+' em '+dataHora(r.statusEm)+'</dd>':'');
+      (r.statusPor?'<dt>Status</dt><dd>'+ROT[r.status]+' por '+esc(r.statusPor)+' em '+dataHora(r.statusEm)+'</dd>':'')+
+      (r.status==='cancelado'&&r.motivoCancelamento?'<dt>Motivo</dt><dd style="color:var(--bad);font-weight:700">'+esc(r.motivoCancelamento)+'</dd>':'');
     var ac='<a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r)+'">Chamar no WhatsApp</a>';
     if(r.status==='aguardando')ac+=emAt(r)?'<button class="btn g sm" type="button" data-puxa="soltar">Soltar (voltar para azul)</button>':'<button class="btn y sm" type="button" data-puxa="puxar">🟡 Puxar para mim</button>';
     if(r.status==='aguardando'||r.status==='pendente')ac+='<button class="btn g sm" type="button" data-s="atendido">✓ Atendido</button><button class="btn g sm" type="button" data-s="nao-atendeu">Não atendeu</button><button class="btn g sm" type="button" data-s="cancelado" style="color:var(--bad)">Cancelar</button>';
@@ -814,9 +825,10 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     var px=e.target.closest('button[data-puxa]');if(px&&atual){puxa(atual.id,px.dataset.puxa==='soltar',px);return;}
     var b=e.target.closest('button[data-s]');if(!b||!atual)return;
     var s=b.dataset.s,avisar=false;
-    if(s==='cancelado'){var c=await confirma('Cancelar o atendimento de '+atual.nome+'?','O horário volta a ficar livre para outros clientes.','Cancelar atendimento',!!atual.email&&emailOk);if(!c)return;avisar=c.avisar;}
+    var motivo='';
+    if(s==='cancelado'){var c=await confirma('Cancelar o atendimento de '+atual.nome+'?','O horário volta a ficar livre para outros clientes.','Cancelar atendimento',!!atual.email&&emailOk,true);if(!c)return;avisar=c.avisar;motivo=c.motivo;}
     b.disabled=true;
-    try{var j=await api('PATCH','status',{id:atual.id,status:s,avisar:avisar});atualiza(j.reserva);abreDet(atual.id);toast('Status: '+ROT[s]+'.'+avisoRemarcar(j));if(window.WMAlertas)WMAlertas.atualizar();}
+    try{var j=await api('PATCH','status',{id:atual.id,status:s,avisar:avisar,motivo:motivo});atualiza(j.reserva);abreDet(atual.id);toast('Status: '+ROT[s]+'.'+avisoRemarcar(j));if(window.WMAlertas)WMAlertas.atualizar();}
     catch(err){if(err.message!=='login')toast(err.message);b.disabled=false;}
   });
   $('dd-copiar-cli').onclick=function(){copia($('dd-link-cli').textContent,'Link da chamada copiado.');};
