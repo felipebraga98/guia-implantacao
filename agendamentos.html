@@ -447,7 +447,14 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
           <div><b>3. Buscar agendamento do cliente</b> <span class="muted">(GET, com &amp;telefone=)</span><code class="cp" id="ia-url-b"></code><button type="button" class="btn g sm" data-cp="ia-url-b">Copiar</button></div>
           <div><b>Chave</b> <span class="muted">(cabeçalho <code>Authorization: Bearer …</code>)</span><code class="cp" id="ia-chave">Carregando…</code><button type="button" class="btn g sm" data-cp="ia-chave">Copiar</button> <button type="button" class="btn g sm" id="ia-nova">Gerar chave nova (a antiga para de funcionar)</button></div>
         </div>
-      </div>
+              <h4 class="cfg-sub">🔔 Aviso de cliente transferido (Webhook da TousChat)</h4>
+        <p class="muted" style="margin:0 0 8px;font-size:.88rem">Quando uma conversa for transferida para a equipe na TousChat, todas as páginas do guia abertas avisam com som e um cartão: <b>"Cliente transferido para Implantação: Fulano"</b>. Na TousChat, vá em <b>Integrações › Webhooks › Configurar</b>, cole o endereço abaixo e marque os eventos de <b>transferência / atribuição de atendimento</b>.</p>
+        <div class="ia-api"><div><b>Endereço do webhook</b> <span class="muted">(POST)</span><code class="cp" id="tc-url">Carregando…</code><button type="button" class="btn g sm" data-cp="tc-url">Copiar</button></div></div>
+        <label class="chk" style="display:flex;align-items:center;gap:8px;font-weight:700;margin:10px 0;cursor:pointer"><input type="checkbox" id="tc-ativo" style="width:18px;height:18px;accent-color:var(--green)"> Avisar a equipe quando chegar cliente transferido</label>
+        <label style="display:grid;gap:4px;max-width:520px">Avisar só destes departamentos <span class="muted" style="font-weight:600;font-size:.82rem">(separados por vírgula; vazio = todos)</span><input id="tc-dep" placeholder="Implantação, Suporte"></label>
+        <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn y sm" id="tc-salvar">Salvar avisos</button><button type="button" class="btn g sm" id="tc-ver">Ver últimos webhooks recebidos</button></div>
+        <pre id="tc-log" hidden style="max-height:260px;overflow:auto;background:var(--code-bg,#f3f7f4);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.78rem;white-space:pre-wrap;word-break:break-all"></pre>
+</div>
 
       <div class="cfg-parte" id="parte-google" data-parte="google" hidden>
         <h3 class="cfg-tit">🔗 Google e outros sites</h3><h4 class="cfg-sub">Ver a agenda no Google Agenda e no celular</h4>
@@ -548,6 +555,19 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
   </div>
   <div class="tbl"><table id="dn2-tab"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>E-mail</th><th>Agendado para</th><th>Consultor</th><th id="dn2-th-n">Tentativas</th><th id="dn2-th-mot" hidden>Motivo do cancelamento</th><th>Situação</th></tr></thead><tbody id="dn2-corpo"></tbody></table></div>
   <p class="muted" style="margin:0;font-size:.82rem" id="dn2-rod">A lista segue o período e o filtro de consultor escolhidos em Indicadores. Se o mesmo cliente aparece mais de uma vez, fica uma linha só, com o agendamento mais recente.</p>
+</div></dialog>
+
+<dialog id="d-tcm"><div class="dlg">
+  <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+  <h2 style="margin:0">📲 Mandar pela TousChat</h2>
+  <p class="muted" style="margin:0" id="tcm-sub"></p>
+  <label style="display:grid;gap:4px">Modelo de mensagem<select id="tcm-modelo"><option value="">Carregando modelos…</option></select></label>
+  <input id="tcm-busca" type="search" placeholder="🔎 Buscar modelo pelo nome">
+  <div id="tcm-campos" style="display:grid;gap:8px"></div>
+  <div id="tcm-prev" class="w-prev" hidden></div>
+  <p class="muted" style="margin:0;font-size:.82rem">A mensagem sai do número oficial do suporte e fica na conversa do cliente na TousChat. Fora da janela de 24 horas o WhatsApp só aceita modelos aprovados.</p>
+  <p id="tcm-msg" role="status" style="margin:0;font-weight:700"></p>
+  <div class="row" style="justify-content:flex-end"><button class="btn g" type="button" data-fechar>Cancelar</button><button class="btn" type="button" id="tcm-enviar">Enviar mensagem</button></div>
 </div></dialog>
 
 <dialog id="d-conf"><form method="dialog" class="dlg">
@@ -809,7 +829,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
       '<dt>WhatsApp</dt><dd>'+esc(r.whatsapp)+'</dd><dt>E-mail</dt><dd>'+esc(r.email||'—')+'</dd><dt>Código</dt><dd>'+esc(r.id)+' · '+(r.origem==='equipe'?'agendado pela equipe':r.origem==='touschat'?'agendado pela IA (WhatsApp)':r.origem==='google'?'importado do Google':'agendado pelo link')+'</dd>'+
       (r.statusPor?'<dt>Status</dt><dd>'+ROT[r.status]+' por '+esc(r.statusPor)+' em '+dataHora(r.statusEm)+'</dd>':'')+
       (r.status==='cancelado'&&r.motivoCancelamento?'<dt>Motivo</dt><dd style="color:var(--bad);font-weight:700">'+esc(r.motivoCancelamento)+'</dd>':'');
-    var ac='<a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r)+'">Chamar no WhatsApp</a>';
+    var ac='<a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r)+'">Chamar no WhatsApp</a>'+(r.whatsapp?'<button type="button" class="btn g sm" data-tcm="'+r.id+'">📲 Mandar pela TousChat</button>':'');
     if(r.status==='aguardando')ac+=emAt(r)?'<button class="btn g sm" type="button" data-puxa="soltar">Soltar (voltar para azul)</button>':'<button class="btn y sm" type="button" data-puxa="puxar">🟡 Puxar para mim</button>';
     if(r.status==='aguardando'||r.status==='pendente')ac+='<button class="btn g sm" type="button" data-s="atendido">✓ Atendido</button><button class="btn g sm" type="button" data-s="nao-atendeu">Não atendeu</button><button class="btn g sm" type="button" data-s="cancelado" style="color:var(--bad)">Cancelar</button>';
     else ac+='<button class="btn g sm" type="button" data-s="aguardando">Voltar para aguardando</button>';
@@ -828,6 +848,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     if(!$('d-det').open)$('d-det').showModal();
   }
   $('dd-acoes').addEventListener('click',async function(e){
+    var tb=e.target.closest('[data-tcm]');if(tb){abreTcm(tb.dataset.tcm);return;}
     var px=e.target.closest('button[data-puxa]');if(px&&atual){puxa(atual.id,px.dataset.puxa==='soltar',px);return;}
     var b=e.target.closest('button[data-s]');if(!b||!atual)return;
     var s=b.dataset.s,avisar=false;
@@ -989,7 +1010,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     $('dn2-corpo').innerHTML=l.length?l.map(function(x){var r=x.r;
       var msg=M.msg(r);
       return '<tr><td class="cli"><b>'+esc(r.nome)+'</b>'+(lojaOk(r)?'<br><span class="muted">'+esc(lojaOk(r))+'</span>':'')+
-        '<div class="acoes" style="margin-top:6px">'+(r.whatsapp?'<a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r,msg)+'">WhatsApp</a>':'')+'<button class="btn g sm" type="button" data-abre="'+r.id+'">Abrir</button></div></td>'+
+        '<div class="acoes" style="margin-top:6px">'+(r.whatsapp?'<a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r,msg)+'">WhatsApp</a>':'')+(r.whatsapp?'<button class="btn g sm" type="button" data-tcm="'+r.id+'" title="Mandar pela TousChat">📲 TousChat</button>':'')+'<button class="btn g sm" type="button" data-abre="'+r.id+'">Abrir</button></div></td>'+
         '<td data-l="WhatsApp">'+esc(r.whatsapp||'—')+'</td><td class="mail" data-l="E-mail">'+esc(r.email||'—')+'</td><td data-l="Agendado para">'+brAno(r.data)+' '+esc(r.hora)+'</td><td data-l="Consultor">'+esc(r.consultorNome||'—')+'</td><td data-l="'+M.n+'" style="text-align:center">'+x.n+'</td>'+(canc?'<td class="mot" data-l="Motivo">'+esc(r.motivoCancelamento||'—')+'</td>':'')+
         '<td class="sit" data-l="Situação"><span class="tag '+(x.atendido?'t-atendido':x.reagendou?'t-rem':M.tag)+'">'+esc(situacao(x))+'</span></td></tr>';
     }).join(''):'<tr><td colspan="'+(canc?8:7)+'" class="muted" style="text-align:center;padding:18px">Nenhum cliente nesse período 🎉</td></tr>';
@@ -997,7 +1018,48 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
   }
   $('v-indicadores').addEventListener('click',function(e){var b=e.target.closest('[data-lst]');if(b){modoLst=b.dataset.lst;$('dn2-pend').checked=true;pintaNao();$('d-nao').showModal();}});
   $('dn2-pend').onchange=pintaNao;
-  $('dn2-corpo').addEventListener('click',function(e){var b=e.target.closest('[data-abre]');if(b)abreDet(b.dataset.abre);});
+  $('dn2-corpo').addEventListener('click',function(e){var tb=e.target.closest('[data-tcm]');if(tb){abreTcm(tb.dataset.tcm);return;}var b=e.target.closest('[data-abre]');if(b)abreDet(b.dataset.abre);});
+
+  // ---------- mandar mensagem pela TousChat (modelo aprovado) ----------
+  var tcmModelos=null,tcmR=null;
+  function tcmValor(nome,r){var n=String(nome||'').toLowerCase();var pn=String(r.nome||'').trim().split(/\s+/)[0]||'';
+    if(/primeiro|^nome$|cliente|^p1$|name/.test(n))return pn;if(/data|dia/.test(n))return br(r.data);if(/hora/.test(n))return r.hora;if(/link|url/.test(n))return r.linkChamada||'';if(/tipo/.test(n))return r.tipoNome||'atendimento';return '';}
+  function tcmPinta(){
+    var m=(tcmModelos||[]).find(function(x){return x.id===$('tcm-modelo').value});
+    $('tcm-campos').innerHTML=m&&m.params.length?m.params.map(function(p){return '<label style="display:grid;gap:4px">Campo <code>'+esc(p)+'</code><input data-tcp="'+esc(p)+'" value="'+esc(tcmValor(p,tcmR))+'"></label>';}).join(''):'';
+    tcmPrev();
+  }
+  function tcmPrev(){
+    var m=(tcmModelos||[]).find(function(x){return x.id===$('tcm-modelo').value});
+    if(!m){$('tcm-prev').hidden=true;return;}
+    var txt=m.texto||'';$('tcm-campos').querySelectorAll('[data-tcp]').forEach(function(i){var k=i.dataset.tcp,v=i.value||'['+k+']';txt=txt.split('['+k+']').join(v).replace(new RegExp('\\{\\{\\s*'+k+'\\s*\\}\\}','g'),v);});
+    $('tcm-prev').hidden=false;$('tcm-prev').textContent=txt||'(modelo sem texto de prévia)';
+  }
+  function tcmLista(){
+    var q=($('tcm-busca').value||'').toLowerCase(),atual=$('tcm-modelo').value;
+    var l=(tcmModelos||[]).filter(function(x){return x.ativo!==false&&(!q||x.nome.toLowerCase().indexOf(q)>=0);});
+    $('tcm-modelo').innerHTML='<option value="">Escolha o modelo…</option>'+l.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===atual?' selected':'')+'>'+esc(x.nome)+'</option>';}).join('');
+  }
+  async function abreTcm(id){
+    var r=lista.find(function(x){return x.id===id});if(!r)return;tcmR=r;
+    $('tcm-sub').textContent='Para '+r.nome+' · '+(r.whatsapp||'sem WhatsApp');$('tcm-msg').textContent='';$('tcm-busca').value='';$('tcm-enviar').disabled=false;
+    $('d-tcm').showModal();
+    if(!tcmModelos){$('tcm-modelo').innerHTML='<option value="">Carregando modelos…</option>';
+      try{var j=await api('GET','touschat-modelos');tcmModelos=j.modelos||[];}catch(err){$('tcm-modelo').innerHTML='<option value="">Não foi possível carregar</option>';$('tcm-msg').style.color='var(--bad)';$('tcm-msg').textContent=err.message;return;}}
+    tcmLista();tcmPinta();
+  }
+  $('tcm-modelo').addEventListener('change',tcmPinta);
+  $('tcm-busca').addEventListener('input',function(){tcmLista();});
+  $('tcm-campos').addEventListener('input',tcmPrev);
+  $('tcm-enviar').addEventListener('click',async function(){
+    var m=(tcmModelos||[]).find(function(x){return x.id===$('tcm-modelo').value});
+    if(!m){$('tcm-msg').style.color='var(--bad)';$('tcm-msg').textContent='Escolha o modelo de mensagem.';return;}
+    var params={},falta=false;$('tcm-campos').querySelectorAll('[data-tcp]').forEach(function(i){params[i.dataset.tcp]=i.value.trim();if(!i.value.trim())falta=true;});
+    if(falta){$('tcm-msg').style.color='var(--bad)';$('tcm-msg').textContent='Preencha todos os campos do modelo.';return;}
+    this.disabled=true;$('tcm-msg').style.color='';$('tcm-msg').textContent='Enviando…';
+    try{var j=await api('POST','touschat-enviar',{id:tcmR.id,templateId:m.id,templateNome:m.nome,parameters:params});if(j.reserva)atualiza(j.reserva);$('d-tcm').close();toast('Mensagem enviada pela TousChat para '+tcmR.nome+'.');if($('d-det').open&&atual&&atual.id===tcmR.id)abreDet(tcmR.id);}
+    catch(err){$('tcm-msg').style.color='var(--bad)';$('tcm-msg').textContent=err.message;this.disabled=false;}
+  });
   $('d-det').addEventListener('close',function(){if($('d-nao').open)pintaNao();});
   $('dn2-copiar').onclick=function(){var l=listaNao();if(!l.length){toast('A lista está vazia.');return;}
     var M=LST[modoLst],canc=modoLst==='cancelado';
@@ -1026,6 +1088,17 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
       cfgEd.horarios[d]=on?fs:[];
     });
   }
+  // ---------- avisos de cliente transferido (webhook da TousChat) ----------
+  async function carregaTc(salvar){
+    try{var j=salvar?await api('PUT','touschat-alertas',{alertas:$('tc-ativo').checked,departamentos:$('tc-dep').value}):await api('GET','touschat-alertas');
+      $('tc-url').textContent=j.url;$('tc-ativo').checked=!!j.config.alertas;$('tc-dep').value=j.config.departamentos||'';
+      $('tc-log').textContent=(j.recebidos||[]).length?j.recebidos.map(function(x){return dataHora(x.quando)+'\n'+x.corpo;}).join('\n\n'):'Nenhum webhook recebido ainda. Depois de configurar na TousChat, transfira uma conversa de teste e clique em "Ver últimos webhooks recebidos".';
+      if(salvar)toast('Avisos salvos.');
+    }catch(err){if(err.message!=='login')$('tc-url').textContent=err.message;}
+  }
+  $('tc-salvar').addEventListener('click',function(){carregaTc(true);});
+  $('tc-ver').addEventListener('click',async function(){await carregaTc(false);$('tc-log').hidden=false;});
+
   // ---------- WhatsApp (TousChat) ----------
   var touschatOk=false,modelosWa=[];
   var CAMPOS_WA=[['primeiroNome','Primeiro nome do cliente'],['nome','Nome completo'],['hora','Horário'],['data','Data'],['link','Link da chamada'],['tipo','Tipo de atendimento'],['fixo','Texto fixo']];
@@ -1129,7 +1202,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     pintaTipos();pintaChips();
     $('c-local').value=cfgEd.local||'';$('c-video').value=cfgEd.linkVideo||'';$('c-sucesso').value=cfgEd.textoSucesso||'';
     var l=cfgEd.lembretes||{};$('c-chamada').checked=cfgEd.chamadaPropria!==false;$('c-l-conf').checked=!!l.confirmacao;$('c-l-vesp').checked=!!l.vespera;$('c-l-hora').checked=!!l.umaHora;$('c-l-nao').checked=l.naoAtendeu!==false;$('c-conf-email').checked=!!cfgEd.confirmarEmail;
-    pintaWhats();carregaRem();if(!$('ia-chave').dataset.ok){$('ia-chave').dataset.ok=1;carregaIA(false);}
+    pintaWhats();carregaRem();if(!$('ia-chave').dataset.ok){$('ia-chave').dataset.ok=1;carregaIA(false);}carregaTc(false);
     $('c-email-st').textContent=emailOk?'✅ Envio de e-mail configurado.':'⚠️ O envio de e-mail ainda não está configurado no Vercel (EMAIL_USUARIO e EMAIL_SENHA_APP). Sem isso, os e-mails ficam desligados.';
     $('c-feed').textContent=location.origin+'/api/agendamento?acao=feed&chave='+(cfgEd.icsChave||'');
     $('c-embed').textContent='<iframe src="'+siteAgenda+'" style="width:100%;min-height:1100px;border:0" title="Agende seu atendimento WhatsMenu"></iframe>';
@@ -1319,5 +1392,6 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
 <script src="login.js" defer></script>
 <script src="alertas.js" defer></script>
 <script src="glass.js" defer></script>
+<script src="transferencias.js" defer></script>
 </body>
 </html>
