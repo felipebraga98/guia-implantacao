@@ -410,8 +410,14 @@ async function mandaWhats(r, c) {
 }
 // ---------- webhooks da TousChat: aviso de cliente transferido ----------
 const TC_EV = 'agenda:tc:eventos', TC_RAW = 'agenda:tc:bruto', TC_CFG = 'agenda:tc:cfg';
-const TC_CFG_PADRAO = { alertas: true, departamentos: 'Implantação, Suporte' };
-async function tcConfig() { try { return Object.assign({}, TC_CFG_PADRAO, JSON.parse((await redis(['GET', TC_CFG])) || '{}')); } catch (e) { return Object.assign({}, TC_CFG_PADRAO); } }
+const TC_DEPS = 'agenda:tc:deps';
+const TC_CFG_PADRAO = { alertas: true, departamentos: 'Implantação' };
+async function tcConfig() {
+  let c; try { c = Object.assign({}, TC_CFG_PADRAO, JSON.parse((await redis(['GET', TC_CFG])) || '{}')); } catch (e) { c = Object.assign({}, TC_CFG_PADRAO); }
+  // o aviso agora é só para a Implantação: troca o padrão antigo ("Implantação, Suporte") salvo antes
+  if (semAcento(c.departamentos).replace(/\s/g, '') === 'implantacao,suporte') c.departamentos = 'Implantação';
+  return c;
+}
 const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 // achata o JSON em "caminho.da.chave" -> valor (a TousChat pode mandar formatos diferentes por evento)
 function achata(o, pre, out, nivel) {
@@ -426,7 +432,32 @@ function pega(f, testes) {
   for (const re of testes) { const k = ks.find((x) => re.test(x) && f[x] != null && String(f[x]).trim() !== ''); if (k) return String(f[k]).trim(); }
   return '';
 }
+// formato real da TousChat: { eventType: "SESSION_NEW" | "SESSION_UPDATE", content: {sessão}, changeMetadata: { changes: [...] } }
+// transferência = SESSION_UPDATE com mudança de "DepartmentId"
+function eventoTousChatNativo(b) {
+  const s = b.content || {}, ct = s.contactDetails || {}, dep = s.departmentDetails || {}, ag = s.agentDetails || {};
+  const mud = ((b.changeMetadata || {}).changes || []).find((m) => /^departmentid$/i.test(String(m && m.property || '')));
+  const link = /^https:\/\/app\.tous\.chat\//.test(String(s.previewUrl || '')) ? String(s.previewUrl)
+    : (s.id ? 'https://app.tous.chat/redirect?type=SESSION&id=' + encodeURIComponent(String(s.id)) : '');
+  return {
+    tipo: limpa(b.eventType, 40), departamento: limpa(dep.name, 80), departamentoId: limpa(s.departmentId, 60),
+    deDepartamentoId: mud ? limpa(mud.previousValue, 60) : '',
+    atendente: limpa(ag.name || ag.fullName || ag.displayName || '', 80),
+    nome: limpa(ct.name, 80), telefone: String(ct.phonenumber || '').replace(/\D/g, '').slice(0, 15), telefoneFmt: limpa(ct.phonenumberFormatted, 30),
+    conversa: limpa(s.id, 60), protocolo: limpa(s.number, 30), link: link.slice(0, 300), versao: limpa(s.updatedAt, 40),
+    transferencia: (b.eventType === 'SESSION_UPDATE' && !!mud) || b.eventType === 'SESSION_NEW',
+  };
+}
+// tira do registro bruto o que não precisamos guardar (e-mail e texto da última mensagem)
+function brutoSemDados(b) {
+  try {
+    const x = JSON.parse(JSON.stringify(b || {}));
+    if (x.content) { delete x.content.lastMessageText; if (x.content.contactDetails) delete x.content.contactDetails.email; }
+    return JSON.stringify(x).slice(0, 4000);
+  } catch (e) { return ''; }
+}
 function eventoTousChat(b) {
+  if (b && b.eventType && b.content && typeof b.content === 'object') return eventoTousChatNativo(b);
   const f = achata(b);
   const tipo = pega(f, [/^(event|eventtype|event_type|type|action|evento|tipo)$/i, /(^|\.)(event|eventtype|type|action)$/i]);
   const departamento = pega(f, [/(department|departamento|sector|setor|queue|fila|team|equipe)[^.]*\.?(name|nome|title)$/i, /(department|departamento|sector|setor|queue|fila)(name|nome)?$/i, /(to|destino|target)[^.]*\.(department|sector|queue|team)/i]);
@@ -748,14 +779,21 @@ module.exports = async function handler(req, res) {
       if (!certa || !chave || chave !== certa) return res.status(401).json({ ok: false, erro: 'Chave inválida.' });
       if (req.method === 'GET') return res.status(200).json({ ok: true, msg: 'Webhook da agenda WhatsMenu funcionando.' });
       let b = lerBody(req); if (Array.isArray(b)) b = b[0] || {};
-      const bruto = JSON.stringify(b || {}).slice(0, 4000);
-      await redis(['LPUSH', TC_RAW, JSON.stringify({ quando: Date.now(), corpo: bruto })]);
+      await redis(['LPUSH', TC_RAW, JSON.stringify({ quando: Date.now(), corpo: brutoSemDados(b) })]);
       await redis(['LTRIM', TC_RAW, '0', '19']);
       const ev = eventoTousChat(b || {});
+      // guarda o nome de cada departamento (para mostrar "veio de Suporte")
+      if (ev.departamentoId && ev.departamento) await redis(['HSET', TC_DEPS, ev.departamentoId, ev.departamento]);
       if (ev.transferencia) {
-        ev.id = crypto.randomBytes(6).toString('hex'); ev.quando = Date.now();
-        await redis(['LPUSH', TC_EV, JSON.stringify(ev)]);
-        await redis(['LTRIM', TC_EV, '0', '99']);
+        // a TousChat pode reenviar o mesmo aviso: só registra uma vez por sessão + departamento + horário
+        const marca = ev.conversa ? 'agenda:tc:visto:' + crypto.createHash('sha1').update(ev.conversa + '|' + ev.departamentoId + '|' + ev.versao).digest('hex').slice(0, 20) : '';
+        if (!marca || (await redis(['SET', marca, '1', 'NX', 'EX', '86400'])) === 'OK') {
+          if (ev.deDepartamentoId) ev.deDepartamento = limpa((await redis(['HGET', TC_DEPS, ev.deDepartamentoId])) || '', 80);
+          delete ev.departamentoId; delete ev.deDepartamentoId; delete ev.versao;
+          ev.id = crypto.randomBytes(6).toString('hex'); ev.quando = Date.now();
+          await redis(['LPUSH', TC_EV, JSON.stringify(ev)]);
+          await redis(['LTRIM', TC_EV, '0', '99']);
+        }
       }
       return res.status(200).json({ ok: true });
     }
@@ -1174,6 +1212,24 @@ module.exports = async function handler(req, res) {
     }
 
     // ---------- TousChat: avisos de cliente transferido (qualquer pessoa da equipe) ----------
+    // ficha do cliente para o cartão "Cliente transferido": agendamentos e Carteira de Implantação pelo telefone
+    if (acao === 'touschat-ficha' && req.method === 'GET') {
+      const fim = String(param(req, 'tel') || '').replace(/\D/g, '').slice(-8);
+      if (fim.length < 8) return res.status(200).json({ reservas: [], carteira: [] });
+      const mesmo = (t) => String(t || '').replace(/\D/g, '').slice(-8) === fim;
+      const hoje = hojeBR();
+      const reservas = (await todasReservas()).filter((r) => mesmo(r.whatsapp) && !(r.status === 'pendente' && (r.expiraEm || 0) < Date.now()))
+        .sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)).slice(0, 4)
+        .map((r) => ({ id: r.id, nome: r.nome, loja: r.loja || '', data: r.data, hora: r.hora, rotulo: dataBonita(r.data), status: r.status, consultor: r.consultorNome || '', futuro: r.data >= hoje }));
+      let carteira = [];
+      try {
+        const arr = (await redis(['HGETALL', 'impl:clientes'])) || [];
+        for (let i = 0; i < arr.length; i += 2) {
+          try { const x = JSON.parse(arr[i + 1]); if (mesmo(x.telefone)) carteira.push({ email: x.email || '', status: x.status || '', falta: String(x.falta || '').slice(0, 160), dataEntrada: x.dataEntrada || '' }); } catch (e) {}
+        }
+      } catch (e) {}
+      return res.status(200).json({ reservas, carteira: carteira.slice(0, 3) });
+    }
     if (acao === 'touschat-eventos' && req.method === 'GET') {
       const cfgTc = await tcConfig();
       if (!cfgTc.alertas) return res.status(200).json({ eventos: [], agora: Date.now(), ativo: false });
