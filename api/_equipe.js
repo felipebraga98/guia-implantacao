@@ -45,7 +45,7 @@ async function ehAdmin(usuario) {
   return (await redis(['SISMEMBER', 'impl:admins', usuario])) === 1;
 }
 
-/** Devolve a pessoa logada (token "Bearer" do navegador) ou null. Contas bloqueadas não entram. */
+/** Devolve a pessoa logada (token "Bearer" do navegador) ou null. Contas bloqueadas ou aguardando aprovação não entram. */
 async function equipeLogada(req, { marcarAcesso = false } = {}) {
   const m = String(req.headers.authorization || '').match(/^Bearer ([a-f0-9]{48})$/);
   if (!m) return null;
@@ -54,7 +54,8 @@ async function equipeLogada(req, { marcarAcesso = false } = {}) {
   const raw = await redis(['HGET', 'impl:usuarios', usuario]);
   if (!raw) return null;
   const u = JSON.parse(raw);
-  if (u.bloqueado) {
+  if (u.bloqueado || u.pendente) {
+    // bloqueada ou ainda aguardando aprovação do administrador: não entra em nenhuma página
     await redis(['DEL', 'impl:sessao:' + m[1]]);
     return null;
   }

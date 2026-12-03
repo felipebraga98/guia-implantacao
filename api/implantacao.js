@@ -180,13 +180,20 @@ module.exports = async function handler(req, res) {
       if (dono) return res.status(409).json({ erro: 'Esse e-mail já está em uma conta. Use "Esqueci minha senha".' });
 
       const salt = crypto.randomBytes(16).toString('hex');
+      // conta nova só entra depois que um administrador aprovar (admins fixos do Vercel entram direto)
+      const adminFixo = EQUIPE.adminsFixos().includes(usuario);
       const user = { usuario, nome, email, salt, hash: hashSenha(senha, salt), criadoEm: agora() };
+      if (!adminFixo) user.pendente = true;
       const criado = await redis(['HSETNX', K.usuarios, usuario, JSON.stringify(user)]);
       if (!criado) return res.status(409).json({ erro: 'Esse usuário já existe. Escolha outro ou entre com ele.' });
       await redis(['HSET', K.emails, email, usuario]);
 
+      if (!adminFixo) {
+        await registrarLog(`${nome} (${usuario}) criou a conta e aguarda aprovação`);
+        return res.status(202).json({ pendente: true, usuario, nome, msg: 'Conta criada! Agora é só aguardar um administrador aprovar o seu acesso. Depois disso, entre com o seu usuário e senha.' });
+      }
       await registrarLog(`${nome} (${usuario}) criou a conta`);
-      return res.status(201).json({ token: await criarSessao(usuario), usuario, nome, email, admin: await ehAdmin(usuario) });
+      return res.status(201).json({ token: await criarSessao(usuario), usuario, nome, email, admin: true });
     }
 
     if (acao === 'entrar' && req.method === 'POST') {
@@ -203,6 +210,7 @@ module.exports = async function handler(req, res) {
       }
       await redis(['DEL', K.tentativas(usuario)]);
       if (user.bloqueado) return res.status(403).json({ erro: 'Sua conta está bloqueada. Fale com um administrador.' });
+      if (user.pendente) return res.status(403).json({ erro: 'Sua conta ainda está aguardando a aprovação do administrador. Assim que for aprovada, você consegue entrar.', pendente: true });
       user.ultimoAcesso = agora();
       await redis(['HSET', K.usuarios, usuario, JSON.stringify(user)]);
       return res.status(200).json({ token: await criarSessao(usuario), usuario, nome: user.nome, email: user.email || '', admin: await ehAdmin(usuario), trocarSenha: !!user.trocarSenha });
@@ -256,6 +264,7 @@ module.exports = async function handler(req, res) {
       await redis(['DEL', K.reset(tk)]);
       await redis(['DEL', K.tentativas(usuario)]);
       await registrarLog(`${user.nome} (${usuario}) criou uma senha nova pelo e-mail`);
+      if (user.pendente) return res.status(200).json({ pendente: true, msg: 'Senha salva! Sua conta ainda está aguardando a aprovação do administrador.' });
       return res.status(200).json({ token: await criarSessao(usuario), usuario, nome: user.nome, email: user.email || '', admin: await ehAdmin(usuario) });
     }
 
@@ -263,7 +272,14 @@ module.exports = async function handler(req, res) {
     const eu = await usuarioLogado(req);
     if (!eu) return res.status(401).json({ erro: 'Entre com seu usuário e senha.', precisaLogin: true });
 
-    if (acao === 'eu') return res.status(200).json({ usuario: eu.usuario, nome: eu.nome, email: eu.email, admin: eu.admin, trocarSenha: eu.trocarSenha });
+    if (acao === 'eu') {
+      let pendentes = 0;
+      if (eu.admin) {
+        const arr = (await redis(['HGETALL', K.usuarios])) || [];
+        for (let i = 1; i < arr.length; i += 2) { try { if (JSON.parse(arr[i]).pendente) pendentes++; } catch (e) {} }
+      }
+      return res.status(200).json({ usuario: eu.usuario, nome: eu.nome, email: eu.email, admin: eu.admin, trocarSenha: eu.trocarSenha, pendentes });
+    }
 
     // ---------- trocar a própria senha (obrigatório depois que um admin gera senha nova) ----------
     if (acao === 'trocarsenha' && req.method === 'POST') {
@@ -294,14 +310,14 @@ module.exports = async function handler(req, res) {
           const u = JSON.parse(arr[i + 1]);
           lista.push({
             usuario: u.usuario, nome: u.nome, email: u.email || '', criadoEm: u.criadoEm || '', ultimoAcesso: u.ultimoAcesso || '',
-            senhaTrocadaEm: u.senhaTrocadaEm || '', bloqueado: !!u.bloqueado, trocarSenha: !!u.trocarSenha,
+            senhaTrocadaEm: u.senhaTrocadaEm || '', bloqueado: !!u.bloqueado, trocarSenha: !!u.trocarSenha, pendente: !!u.pendente,
             admin: admins.includes(u.usuario), adminFixo: fixos.includes(u.usuario), criadoPor: u.criadoPor || '',
           });
         } catch (e) {}
       }
       lista.sort((a, b) => String(a.nome).localeCompare(String(b.nome)));
       const log = ((await redis(['LRANGE', K.log, '0', '79'])) || []).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean)
-        .filter((x) => /conta|senha|admin|bloque|exclu|usuário/i.test(x.texto)).slice(0, 30).map((x) => ({ quando: x.quando, texto: x.texto.replace(/ — \{.*$/, '') }));
+        .filter((x) => /conta|senha|admin|bloque|exclu|usuário|aprov|recus/i.test(x.texto)).slice(0, 30).map((x) => ({ quando: x.quando, texto: x.texto.replace(/ — \{.*$/, '') }));
       return res.status(200).json({ usuarios: lista, eu: eu.usuario, log });
     }
 
@@ -351,6 +367,20 @@ module.exports = async function handler(req, res) {
         await redis(['DEL', K.tentativas(alvo)]);
         await registrarLog(`${eu.nome} gerou uma senha nova para ${user.nome} (${alvo})`);
         return res.status(200).json({ ok: true, senha });
+      }
+      if (op === 'aprovar') {
+        delete user.pendente;
+        user.aprovadoPor = eu.nome; user.aprovadoEm = agora();
+        await redis(['HSET', K.usuarios, alvo, JSON.stringify(user)]);
+        await registrarLog(`${eu.nome} aprovou a conta de ${user.nome} (${alvo})`);
+        return res.status(200).json({ ok: true });
+      }
+      if (op === 'recusar') {
+        if (!user.pendente) return res.status(400).json({ erro: 'Essa conta já foi aprovada. Use Bloquear ou Excluir.' });
+        await redis(['HDEL', K.usuarios, alvo]);
+        if (user.email) await redis(['HDEL', K.emails, user.email]);
+        await registrarLog(`${eu.nome} recusou a conta de ${user.nome} (${alvo})`);
+        return res.status(200).json({ ok: true });
       }
       if (op === 'bloquear' || op === 'desbloquear') {
         if (proprio) return res.status(400).json({ erro: 'Você não pode bloquear a sua própria conta.' });
