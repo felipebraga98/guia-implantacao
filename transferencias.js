@@ -20,6 +20,10 @@
     '#wm-tr .tr a,#wm-tr .tr button{font:700 .82rem "Figtree","Segoe UI",system-ui,sans-serif;border:0;border-radius:999px;padding:7px 14px;cursor:pointer;text-decoration:none}' +
     '#wm-tr .tr a{background:#ffd23f;color:#14251b}#wm-tr .tr button{background:rgba(255,255,255,.15);color:#fff}' +
     '#wm-tr .tr a:focus-visible,#wm-tr .tr button:focus-visible{outline:3px solid #fff;outline-offset:2px}' +
+    '#wm-tr .fc{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.1);font-size:.82rem}' +
+    '#wm-tr .fc p{margin:0 0 4px}#wm-tr .fc p:last-child{margin:0}#wm-tr .fc .tg{display:inline-block;font-weight:700;font-size:.72rem;padding:1px 8px;border-radius:999px;background:#ffd23f;color:#14251b;margin-right:4px}' +
+    '#wm-tr .fc .tg.cz{background:rgba(255,255,255,.25);color:#fff}#wm-tr .fc .tg.vm{background:#ffb4a8;color:#4a0d05}' +
+    '#wm-tr .fc a.lk{background:none;color:#ffd23f;padding:0;border-radius:0;text-decoration:underline;font:700 .8rem "Figtree","Segoe UI",system-ui,sans-serif}' +
     '@keyframes wmtr{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}' +
     '@media (prefers-reduced-motion:reduce){#wm-tr .tr{animation:none}}';
   document.head.appendChild(css);
@@ -49,15 +53,38 @@
     ativos[e.id] = true;
     var d = document.createElement('div'); d.className = 'tr'; d.dataset.id = e.id;
     var hora = new Date(e.quando).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
-    d.innerHTML = '<b>📲 ' + esc(texto(e)) + '</b><div class="dt">' + esc([e.telefone, e.atendente ? 'para ' + e.atendente : '', hora].filter(Boolean).join(' · ')) + '</div>' +
-      '<div class="ac"><a href="https://app.tous.chat/" target="_blank" rel="noopener">Abrir TousChat</a><button type="button">OK</button></div>';
+    var link = /^https:\/\/app\.tous\.chat\//.test(e.link || '') ? e.link : 'https://app.tous.chat/';
+    d.innerHTML = '<b>📲 ' + esc(texto(e)) + '</b><div class="dt">' + esc([e.telefoneFmt || e.telefone, e.deDepartamento ? 'veio de ' + e.deDepartamento : '', e.atendente ? 'para ' + e.atendente : '', e.protocolo ? 'nº ' + e.protocolo : '', hora].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="ac"><a href="' + esc(link) + '" target="_blank" rel="noopener">' + (e.link ? 'Abrir atendimento' : 'Abrir TousChat') + '</a><button type="button">OK</button></div>';
     d.querySelector('button').onclick = function () { marcaVisto(e.id); delete ativos[e.id]; d.remove(); };
     caixa().prepend(d);
+    if (e.telefone) ficha(e, d);
     if (souLider()) {
       bip();
       try { if ('Notification' in window && Notification.permission === 'granted') { var n = new Notification('📲 ' + texto(e), { body: [e.telefone, e.atendente].filter(Boolean).join(' · '), tag: 'wm-tr-' + e.id }); n.onclick = function () { window.focus(); n.close(); }; } } catch (x) {}
     }
   }
+  // ficha do cliente: agendamentos e Carteira de Implantação com o mesmo telefone
+  var ROT = { pendente: 'reservando', aguardando: 'agendado', atendido: 'atendido', 'nao-atendeu': 'não atendeu', cancelado: 'cancelado' };
+  async function ficha(e, d) {
+    try {
+      var r = await fetch(API + '?acao=touschat-ficha&tel=' + encodeURIComponent(e.telefone), { headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' });
+      if (!r.ok) return; var j = await r.json(); var h = '';
+      (j.reservas || []).slice(0, 2).forEach(function (x, i) {
+        var cls = x.status === 'nao-atendeu' || x.status === 'cancelado' ? 'vm' : x.futuro ? '' : 'cz';
+        h += '<p><span class="tg ' + cls + '">' + esc(x.futuro && x.status === 'aguardando' ? 'Agendado' : (ROT[x.status] || x.status)) + '</span>' +
+          esc(x.rotulo + ' ' + x.hora + (x.consultor ? ' · ' + x.consultor : '')) +
+          ' · <a class="lk" href="agendamentos.html#abrir=' + encodeURIComponent(x.id) + '">abrir</a></p>';
+      });
+      (j.carteira || []).slice(0, 1).forEach(function (x) {
+        h += '<p><span class="tg cz">Carteira</span>' + esc(x.status || 'sem status') + (x.falta ? ' · falta: ' + esc(x.falta) : '') + ' · <a class="lk" href="clientes-implantacao.html">ver</a></p>';
+      });
+      if (!h) h = '<p>Sem agendamento nem cadastro na Carteira com esse telefone.</p>';
+      var fc = document.createElement('div'); fc.className = 'fc'; fc.innerHTML = h;
+      var ac = d.querySelector('.ac'); d.insertBefore(fc, ac);
+    } catch (x) {}
+  }
+
   // limpa cartões que outra aba já marcou como vistos
   window.addEventListener('storage', function (ev) {
     if (ev.key !== 'wm-tr-vistos') return; var v = vistos();

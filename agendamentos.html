@@ -451,7 +451,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
         <p class="muted" style="margin:0 0 8px;font-size:.88rem">Quando uma conversa for transferida para a equipe na TousChat, todas as páginas do guia abertas avisam com som e um cartão: <b>"Cliente transferido para Implantação: Fulano"</b>. Na TousChat, vá em <b>Integrações › Webhooks › Configurar</b>, cole o endereço abaixo e marque os eventos de <b>transferência / atribuição de atendimento</b>.</p>
         <div class="ia-api"><div><b>Endereço do webhook</b> <span class="muted">(POST)</span><code class="cp" id="tc-url">Carregando…</code><button type="button" class="btn g sm" data-cp="tc-url">Copiar</button></div></div>
         <label class="chk" style="display:flex;align-items:center;gap:8px;font-weight:700;margin:10px 0;cursor:pointer"><input type="checkbox" id="tc-ativo" style="width:18px;height:18px;accent-color:var(--green)"> Avisar a equipe quando chegar cliente transferido</label>
-        <label style="display:grid;gap:4px;max-width:520px">Avisar só destes departamentos <span class="muted" style="font-weight:600;font-size:.82rem">(separados por vírgula; vazio = todos)</span><input id="tc-dep" placeholder="Implantação, Suporte"></label>
+        <label style="display:grid;gap:4px;max-width:520px">Avisar só destes departamentos <span class="muted" style="font-weight:600;font-size:.82rem">(separados por vírgula; vazio = todos)</span><input id="tc-dep" placeholder="Implantação"></label>
         <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn y sm" id="tc-salvar">Salvar avisos</button><button type="button" class="btn g sm" id="tc-ver">Ver últimos webhooks recebidos</button></div>
         <pre id="tc-log" hidden style="max-height:260px;overflow:auto;background:var(--code-bg,#f3f7f4);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.78rem;white-space:pre-wrap;word-break:break-all"></pre>
 </div>
@@ -1384,7 +1384,9 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
 
   estadoAvisos();
   var h0=location.hash.replace('#','');
-  if(token){carregar().then(function(){if(['semana','lista','indicadores','config'].indexOf(h0)>=0)trocaAba(h0);});}else mostraLogin();
+  function abreDoHash(){var m=/^#abrir=([\w-]+)/.exec(location.hash);if(!m)return;var id=m[1];history.replaceState(null,'','#'+aba);if(lista.some(function(r){return r.id===id}))abreDet(id);else toast('Agendamento não encontrado na lista (pode ser antigo).');}
+  window.addEventListener('hashchange',function(){if(token&&lista.length)abreDoHash();});
+  if(token){carregar().then(function(){if(['semana','lista','indicadores','config'].indexOf(h0)>=0)trocaAba(h0);abreDoHash();});}else mostraLogin();
   setInterval(function(){if(token&&!document.querySelector('dialog[open]')&&!sujo)carregar(true);},60e3);
   setInterval(function(){if(lista.length)proximo();},20e3);
 })();
