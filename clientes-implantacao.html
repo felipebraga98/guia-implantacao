@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Clientes Implantação</title>
+<script src="gate.js"></script>
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -295,7 +296,7 @@ dialog .para{color:var(--green-deep);font-weight:600}
 
   $('f-cadastro').addEventListener('submit',async function(e){e.preventDefault();
     if($('c-pass').value!==$('c-pass2').value){msg($('auth-msg'),'As senhas não são iguais.');return;}
-    try{var r=await api('POST','cadastro',{nome:$('c-nome').value,usuario:$('c-user').value,email:$('c-email').value,senha:$('c-pass').value,senhaEquipe:$('c-eq').value});guardaToken(r.token);entrou(r);}
+    try{var r=await api('POST','cadastro',{nome:$('c-nome').value,usuario:$('c-user').value,email:$('c-email').value,senha:$('c-pass').value,senhaEquipe:$('c-eq').value});if(r.pendente){msg($('auth-msg'),r.msg,true);$('f-cadastro').reset();return;}guardaToken(r.token);entrou(r);}
     catch(err){msg($('auth-msg'),err.message);}
   });
 

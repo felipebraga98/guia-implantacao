@@ -76,7 +76,7 @@
       '<label>Senha<span class="wl-hint">Pelo menos 6 caracteres.</span><input id="wl-c-pass" type="password" autocomplete="new-password" required></label>' +
       '<label>Repita a senha<input id="wl-c-pass2" type="password" autocomplete="new-password" required></label>' +
       '<label id="wl-c-eq-wrap" hidden>Senha da equipe<span class="wl-hint">A mesma senha das listas do PDV novo.</span><input id="wl-c-eq" type="password" autocomplete="off"></label>' +
-      '<button type="submit">Criar conta e entrar</button></form>' +
+      '<button type="submit">Criar conta</button><p class="wl-hint" style="margin:0;text-align:center">Depois de criar, um administrador precisa aprovar o seu acesso.</p></form>' +
       '<p class="wl-msg" id="wl-msg" role="status"></p>';
     var ancora = fe.nextSibling;
     while (extra.firstChild) fe.parentNode.insertBefore(extra.firstChild, ancora);
@@ -102,6 +102,7 @@
       if ($('wl-c-pass').value !== $('wl-c-pass2').value) { msg('As senhas não são iguais.'); return; }
       try {
         var r = await api('cadastro', { nome: $('wl-c-nome').value, usuario: $('wl-c-user').value, email: $('wl-c-email').value, senha: $('wl-c-pass').value, senhaEquipe: $('wl-c-eq').value });
+        if (r.pendente) { msg(r.msg || 'Conta criada! Aguarde um administrador aprovar o seu acesso.', true); $('wl-cadastro').reset(); return; }
         if (admin && !r.admin) { msg('Conta criada! Ela já funciona nas outras páginas do guia. Esta área é só para administradores: peça a um administrador para liberar seu acesso.', true); try { localStorage.setItem('impl-token', r.token); } catch (x) {} return; }
         entra(r.token);
       } catch (err) { msg(err.message); }
@@ -115,7 +116,7 @@
     $('wl-redefinir').addEventListener('submit', async function (e) {
       e.preventDefault();
       if ($('wl-r1').value !== $('wl-r2').value) { msg('As senhas não são iguais.'); return; }
-      try { var r = await api('redefinir', { token: tokenReset, senha: $('wl-r1').value }); entra(r.token); }
+      try { var r = await api('redefinir', { token: tokenReset, senha: $('wl-r1').value }); if (r.pendente) { msg(r.msg, true); return; } entra(r.token); }
       catch (err) { msg(err.message); }
     });
     if (tokenReset) { tabs.querySelectorAll('button').forEach(function (b) { b.classList.remove('on'); }); mostra('wl-redefinir'); if (auth.tagName === 'DIALOG' && !auth.open) { try { auth.showModal(); } catch (x) {} } auth.hidden = false; }

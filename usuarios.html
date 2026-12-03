@@ -58,6 +58,10 @@ td small{display:block;color:var(--muted)}
 .t-bloq{background:var(--bad-soft);color:var(--bad)}
 .t-troca{background:var(--warn-soft);color:var(--warn)}
 .t-ok{background:var(--green-soft);color:var(--green-deep)}
+.t-pend{background:#fff3e0;color:#9a4b00}
+tr.pend td{background:#fffaf2}
+.acoes button.aprovar{background:var(--green);color:#fff;border-color:var(--green)}
+#pend-aviso{background:#fff3e0;border:2px solid #f3c48b;color:#6b3a00;border-radius:12px;padding:12px 16px;font-weight:700}
 tr.bloq td{opacity:.6}
 .acoes{display:flex;flex-wrap:wrap;gap:6px}
 .acoes button{font:700 .8rem var(--f-body);border-radius:8px;padding:6px 9px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap}
@@ -106,10 +110,11 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
     <section class="card">
       <div class="barra">
         <label>Buscar<input id="busca" type="search" placeholder="Nome, usuário ou e-mail"></label>
-        <label style="flex:0 0 auto;min-width:170px">Mostrar<select id="filtro"><option value="">Todos</option><option value="admin">Administradores</option><option value="bloq">Bloqueados</option><option value="troca">Com senha temporária</option><option value="sememail">Sem e-mail</option></select></label>
+        <label style="flex:0 0 auto;min-width:170px">Mostrar<select id="filtro"><option value="">Todos</option><option value="pend">Aguardando aprovação</option><option value="admin">Administradores</option><option value="bloq">Bloqueados</option><option value="troca">Com senha temporária</option><option value="sememail">Sem e-mail</option></select></label>
         <button class="btn y" type="button" id="novo">+ Criar usuário</button>
       </div>
     </section>
+    <div id="pend-aviso" hidden></div>
     <section class="card">
       <div class="tbl"><table><thead><tr><th>Pessoa</th><th>Usuário</th><th>E-mail</th><th>Último acesso</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="tbody"></tbody></table></div>
     </section>
@@ -178,13 +183,21 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
       [usuarios.length,'contas'],
       [usuarios.filter(function(u){return u.admin}).length,'administradores'],
       [usuarios.filter(function(u){return u.ultimoAcesso&&Date.parse(u.ultimoAcesso)>mes}).length,'ativos nos últimos 30 dias'],
-      [usuarios.filter(function(u){return u.bloqueado}).length,'bloqueados']
+      [usuarios.filter(function(u){return u.bloqueado}).length,'bloqueados'],
+      [usuarios.filter(function(u){return u.pendente}).length,'aguardando aprovação']
     ].map(function(n){return '<div class="num"><b>'+n[0]+'</b><span>'+n[1]+'</span></div>'}).join('');
     var lista=usuarios.filter(function(u){
       if(q&&(u.nome+' '+u.usuario+' '+u.email).toLowerCase().indexOf(q)<0)return false;
-      if(f==='admin')return u.admin; if(f==='bloq')return u.bloqueado; if(f==='troca')return u.trocarSenha; if(f==='sememail')return !u.email; return true;
+      if(f==='pend')return u.pendente; if(f==='admin')return u.admin; if(f==='bloq')return u.bloqueado; if(f==='troca')return u.trocarSenha; if(f==='sememail')return !u.email; return true;
     });
+    var np=usuarios.filter(function(u){return u.pendente}).length;
+    $('pend-aviso').hidden=!np;$('pend-aviso').textContent='⏳ '+np+(np===1?' conta aguardando a sua aprovação. Ela aparece no topo da lista, com os botões Aprovar e Recusar.':' contas aguardando a sua aprovação. Elas aparecem no topo da lista, com os botões Aprovar e Recusar.');
+    lista.sort(function(a,b){return (b.pendente?1:0)-(a.pendente?1:0);});
     $('tbody').innerHTML=lista.map(function(u){
+      if(u.pendente){
+        return '<tr class="pend"><td><b>'+esc(u.nome)+'</b><small>Pediu acesso '+esc(quando(u.criadoEm))+'</small></td><td>'+esc(u.usuario)+'</td><td>'+(u.email?esc(u.email):'<small>sem e-mail</small>')+'</td><td>—</td><td><span class="tag t-pend">Aguardando aprovação</span></td>'+
+          '<td><div class="acoes"><button type="button" class="aprovar" data-op="aprovar" data-u="'+esc(u.usuario)+'">✓ Aprovar</button><button type="button" class="perigo" data-op="recusar" data-u="'+esc(u.usuario)+'">Recusar</button></div></td></tr>';
+      }
       var tags=(u.adminFixo?'<span class="tag t-fixo" title="Definido na variável ADMINS_IMPLANTACAO do Vercel">Admin fixo</span>':u.admin?'<span class="tag t-admin">Admin</span>':'')+
         (u.bloqueado?'<span class="tag t-bloq">Bloqueado</span>':'<span class="tag t-ok">Ativo</span>')+(u.trocarSenha?'<span class="tag t-troca">Senha temporária</span>':'');
       var proprio=u.usuario===eu;
@@ -218,6 +231,8 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
       desbloquear:['Desbloquear '+u.nome+'?','A pessoa volta a conseguir entrar com a senha dela.','Desbloquear'],
       admin:['Tornar '+u.nome+' administrador?','Administradores publicam novidades, mudam as configurações da agenda, excluem clientes e gerenciam usuários.','Tornar admin'],
       removeradmin:['Tirar o acesso de administrador de '+u.nome+'?','A pessoa continua com acesso normal da equipe.','Tirar admin'],
+      aprovar:['Aprovar a conta de '+u.nome+'?','A pessoa ('+u.usuario+(u.email?' · '+u.email:'')+') passa a conseguir entrar no guia com o usuário e a senha que ela criou.','Aprovar'],
+      recusar:['Recusar a conta de '+u.nome+'?','O pedido é apagado e a pessoa não consegue entrar. Se precisar, ela pode criar a conta de novo.','Recusar'],
       excluir:['Excluir a conta de '+u.nome+'?','A conta é apagada e não dá para desfazer. Os registros feitos por ela continuam com o nome dela.','Excluir conta']
     }[op];
     if(!(await confirma(textos[0],textos[1],textos[2])))return;
