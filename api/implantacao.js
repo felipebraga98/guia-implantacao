@@ -21,7 +21,8 @@ const K = {
   emails: 'impl:emails',                 // e-mail -> usuário
   reset: (t) => 'impl:reset:' + t,       // link de redefinição (vale 1 hora)
   limite: (k) => 'impl:lim:' + k,
-  statusOpcoes: 'impl:status-opcoes',   // questões criadas pela equipe (JSON)
+  statusOpcoes: 'impl:status-opcoes',
+  acessos: 'impl:acessos',              // logins de ferramentas da equipe (só para quem está logado)   // questões criadas pela equipe (JSON)
 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SESSAO_DIAS = 30;
@@ -407,6 +408,28 @@ module.exports = async function handler(req, res) {
       await redis(['HSET', K.usuarios, eu.usuario, JSON.stringify(user)]);
       await redis(['HSET', K.emails, email, eu.usuario]);
       return res.status(200).json({ ok: true, email });
+    }
+
+    // ---------- acessos de ferramentas da equipe (página Procedimentos) ----------
+    // Ficam no banco, nunca no código. Qualquer pessoa logada vê; só administrador altera.
+    if (acao === 'acessos') {
+      if (req.method === 'GET') {
+        let itens = [];
+        try { itens = JSON.parse((await redis(['GET', K.acessos])) || '[]'); } catch (e) { itens = []; }
+        return res.status(200).json({ itens: Array.isArray(itens) ? itens : [], podeEditar: !!eu.admin });
+      }
+      if (req.method === 'PUT') {
+        if (!eu.admin) return res.status(403).json({ erro: 'Só administradores podem alterar os acessos.' });
+        const lista = Array.isArray(body.itens) ? body.itens.slice(0, 40) : [];
+        const itens = lista.map((x) => ({
+          titulo: limpa(x && x.titulo, 80), link: limpa(x && x.link, 300),
+          usuario: limpa(x && x.usuario, 120), senha: limpa(x && x.senha, 120), obs: limpa(x && x.obs, 300)
+        })).filter((x) => x.titulo);
+        await redis(['SET', K.acessos, JSON.stringify(itens)]);
+        await registrarLog(`${eu.nome} atualizou os acessos da equipe`);
+        return res.status(200).json({ itens, podeEditar: true });
+      }
+      return res.status(405).json({ erro: 'Método não permitido.' });
     }
 
     // ---------- questões (status) criadas pela equipe ----------
