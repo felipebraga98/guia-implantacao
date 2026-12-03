@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Procedimentos do Suporte</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+html{scrollbar-gutter:stable}
+:root{
+  --green:#00a63e;--green-deep:#007a2e;--green-soft:#e6f6ec;--forest:#0f3b22;--gold:#ffd23f;
+  --card:#fff;--ink:#14251b;--muted:#4f6357;--line:#d7e6dc;--code-bg:#f3f7f4;--bad:#b42318;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Figtree","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0}html{scroll-padding-top:150px}
+body{background:var(--green);color:var(--ink);font:15px/1.55 var(--f-body);padding:28px max(16px,env(safe-area-inset-left,0px)) 64px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{color:#fff}
+.back{color:#fff;text-decoration:none;font-weight:600;font-size:.9rem;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 14px;display:inline-block;margin-bottom:12px}
+.back:hover,.back:focus-visible{background:#fff;color:var(--green-deep);outline:none}
+.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.85}
+h1{font:800 clamp(2rem,5vw,2.9rem)/1.05 var(--f-display);margin:.2em 0 .25em}
+.sub{margin:0;max-width:72ch;opacity:.95}
+.tools{position:sticky;top:0;z-index:5;background:var(--forest);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,.2);border-bottom:4px solid var(--gold)}
+#q{width:100%;font:inherit;border:0;border-radius:10px;padding:10px 14px;min-width:0}
+#q:focus-visible{outline:3px solid var(--gold)}
+.nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.nav a{flex:none;color:#fff;text-decoration:none;font:600 .8rem var(--f-body);background:rgba(255,255,255,.12);border-radius:8px;padding:5px 10px;white-space:nowrap}
+.nav a:hover,.nav a:focus-visible{background:#fff;color:var(--green-deep);outline:none}
+.card{background:var(--card);border-radius:14px;padding:22px clamp(16px,3vw,30px);box-shadow:0 2px 0 var(--green-deep);min-width:0}
+.card h2{margin:0 0 4px;font:800 1.35rem/1.2 var(--f-display);display:flex;align-items:center;gap:10px}
+.quando{margin:0 0 14px;color:var(--muted)}
+.card h3{font:700 1rem var(--f-body);margin:18px 0 6px;color:var(--green-deep)}
+ol,ul{margin:6px 0 10px;padding-left:22px}li{margin:4px 0}
+code{font:500 .85rem var(--f-mono);background:var(--code-bg);border:1px solid var(--line);border-radius:5px;padding:2px 6px;overflow-wrap:anywhere}
+.aviso{border-left:4px solid var(--gold);background:#fffbea;border-radius:8px;padding:10px 14px;margin:10px 0}
+.aviso.r{border-color:var(--bad);background:#fff1f0}
+.msg{position:relative;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0;white-space:pre-wrap;font-size:.92rem}
+.msg button,.btn{font:700 .8rem var(--f-body);border:0;border-radius:999px;padding:6px 12px;cursor:pointer;background:var(--green);color:#fff}
+.msg button{position:absolute;top:8px;right:8px}
+.btn.s{background:#eef2ef;color:var(--ink)}
+.btn:focus-visible,.msg button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.campos{columns:2 260px;column-gap:28px}
+.campos div{break-inside:avoid;margin-bottom:10px}
+.campos b{display:block;color:var(--green-deep);font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+a{color:var(--green-deep)}
+.vazio{color:var(--muted)}
+/* acessos */
+.acc{display:grid;gap:10px}
+.acc-it{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+.acc-it .t{font-weight:800}
+.acc-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.92rem}
+.acc-row span.l{color:var(--muted);min-width:64px}
+.acc-row code{white-space:nowrap}
+.ed{display:grid;gap:8px;border:1px dashed var(--line);border-radius:12px;padding:12px}
+.ed input,.ed textarea{font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;width:100%;min-width:0}
+.ed .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.hit{outline:3px solid var(--gold);outline-offset:4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--forest);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;z-index:50}
+</style>
+<link rel="stylesheet" href="glass.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="./">← Voltar ao Suporte</a>
+    <div class="eyebrow">Suporte · WhatsMenu</div>
+    <h1>Procedimentos do Suporte</h1>
+    <p class="sub">Passo a passo dos procedimentos internos: notas fiscais (Grove NFC-e), liberação de NFC-e no Sul e em Santa Catarina, impressão automática no Firefox, status do Asaas e acessos das ferramentas da equipe.</p>
+  </header>
+
+  <div class="tools">
+    <input id="q" type="search" placeholder="Buscar: nfc-e, santa catarina, focus, csc, firefox, asaas…" aria-label="Buscar procedimento">
+    <nav class="nav" aria-label="Procedimentos">
+      <a href="#acessos">🔐 Acessos da equipe</a><a href="#grove-dados">🧾 Dados da Grove NFC-e</a><a href="#nfce-sul">🌧️ NFC-e no Sul</a><a href="#nfce-sc">🏖️ NFC-e em Santa Catarina</a><a href="#firefox">🖨️ Impressão automática no Firefox</a><a href="#asaas">💳 Status do Asaas</a>
+    </nav>
+  </div>
+
+  <!-- ACESSOS (vêm do servidor, só para quem está logado) -->
+  <section class="card proc" id="acessos">
+    <h2>🔐 Acessos da equipe</h2>
+    <p class="quando">Logins das ferramentas usadas pelo suporte (ChatGPT, Follow-up e outros). Ficam guardados no servidor e só aparecem para quem entrou com o login do guia.</p>
+    <div id="acc-sem" hidden>
+      <p class="vazio">Entre com o seu login do guia para ver os acessos.</p>
+      <a class="btn" href="usuarios.html">Fazer login</a>
+    </div>
+    <div class="acc" id="acc-lista" hidden></div>
+    <div id="acc-adm" hidden>
+      <p style="margin:12px 0 6px"><button class="btn s" type="button" id="acc-editar">✏️ Editar acessos</button></p>
+      <form class="ed" id="acc-form" hidden>
+        <div id="acc-campos" style="display:grid;gap:10px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s" type="button" id="acc-mais">+ Adicionar acesso</button><button class="btn" type="submit">Salvar acessos</button><button class="btn s" type="button" id="acc-cancelar">Cancelar</button></div>
+        <p class="vazio" style="margin:0;font-size:.85rem">Só administradores editam. Não coloque senhas no código do site nem no GitHub: cadastre aqui.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- DADOS DA GROVE NFC-E -->
+  <section class="card proc" id="grove-dados">
+    <h2>🧾 Dados para configurar a Grove NFC-e</h2>
+    <p class="quando">Lista do que o lojista precisa ter em mãos para preencher a Grove NFC-e no painel. Normalmente o contador fornece os dados fiscais.</p>
+    <div class="campos">
+      <div><b>Empresa</b>CNPJ · Razão social · Certificado digital (modelo A1) · Senha do certificado</div>
+      <div><b>Identificação</b>Nome fantasia · Inscrição estadual · Inscrição municipal (se não tiver, colocar "0") · Regime tributário</div>
+      <div><b>Contato</b>E-mail · Telefone</div>
+      <div><b>Endereço</b>CEP · Rua · Número · Complemento · Bairro · Município · UF</div>
+      <div><b>Responsável (estabelecimento e emissão)</b>Nome do responsável · CPF do responsável</div>
+      <div><b>Contabilidade</b>CPF/CNPJ · E-mail da contabilidade</div>
+      <div><b>Documentos fiscais</b>Série · Próximo número · CSC · ID Token</div>
+    </div>
+    <div class="aviso">O <b>CSC</b> e o <b>ID Token</b> são gerados pela SEFAZ e quem consegue é o contador. Nos estados do Sul e em Santa Catarina eles só existem <b>depois</b> da liberação: até lá, preencher <code>0</code> (veja os procedimentos abaixo).</div>
+  </section>
+
+  <!-- NFC-E NO SUL -->
+  <section class="card proc" id="nfce-sul">
+    <h2>🌧️ Liberação de NFC-e para clientes do Sul</h2>
+    <p class="quando">Clientes da região Sul precisam de uma liberação feita pela contabilidade e pela Focus antes de emitir NFC-e. Para Santa Catarina o processo é diferente: veja o próximo procedimento.</p>
+
+    <h3>1. Cliente configura a Grove NFC-e</h3>
+    <p>O cliente precisa já ter a <b>Grove NFC-e configurada no painel</b>. A configuração é feita mesmo sem o CSC e o ID Token: nesses dois campos, deixar <code>0</code>.</p>
+
+    <h3>2. Contabilidade faz a autorização na SEFAZ</h3>
+    <p>Depois que o cliente preencher a Grove NFC-e, a contabilidade do lojista precisa fazer o procedimento abaixo. Encaminhe para ela:</p>
+    <div class="msg" data-copia>Para autorizar sua NFC-e você precisa:
+1- Acesse a página da Fazenda do seu estado.
+2- Acesse no menu lateral esquerdo a opção UPD > Autorização de Uso > Cadastro de Autorização de uso.
+3- Informe o CNPJ do Fornecedor de Sistemas (CNPJ da Acras: 07504505000132) e clique no botão "Continuar".
+4- Selecione qual o sistema deverá ser utilizado: Código 72962 (FNFCE) – Emissão de NFC-e.
+5- Informe os dados do seu estabelecimento (I.E. e CNPJ) e clique no botão "Continuar".
+6- Confirme os dados do seu estabelecimento.
+7- Marque todas as opções de documentos fiscais que aparecerem e clique no botão "Continuar".</div>
+
+    <h3>3. Pedir a liberação na Focus para um líder</h3>
+    <p>Assim que a contabilidade informar que concluiu, é preciso solicitar a liberação dentro da Focus. <b>Peça para um líder</b> fazer a liberação.</p>
+    <p>O líder entra em <a href="https://app-v2.focusnfe.com.br/auth/login" target="_blank" rel="noopener">app-v2.focusnfe.com.br/auth/login</a> e faz o login.</p>
+
+    <h3>4. Abrir a área de dúvidas</h3>
+    <p>No painel da Focus, clicar no ícone de <b>dúvidas (?)</b>, no canto superior direito.</p>
+
+    <h3>5. Abrir novo chamado</h3>
+    <p>Ir até o final da página e clicar em <b>Abrir novo suporte</b>.</p>
+
+    <h3>6. Preencher o chamado</h3>
+    <ul><li><b>Assunto:</b> <code>Liberação SEFAZ</code></li><li><b>Descrição:</b></li></ul>
+    <div class="msg" data-copia>Boa noite! Tudo bem?
+
+Precisaria, por gentileza, que fosse realizada a liberação do CNPJ [CNPJ QUE UTILIZOU NA GROVE NFC-e].
+
+Já foi realizada a liberação pela SEFAZ.</div>
+    <p>Depois clicar em <b>Enviar</b>.</p>
+    <div class="aviso">Essa solicitação só é feita <b>depois</b> que a contabilidade realizar o procedimento de autorização (passo 2).</div>
+
+    <h3>7. Retorno da Focus</h3>
+    <p>Quando o suporte da Focus concluir, o aviso chega no próprio chamado, no painel da Focus ("Processo realizado com sucesso"). Então é só avisar o lojista para consultar com a contabilidade o <b>ID Token</b> e o <b>CSC</b> gerados e fazer a alteração na Grove NFC-e.</p>
+
+    <h3>8. Teste de emissão</h3>
+    <p>Depois que o cliente trocar o <code>0</code> pelo CSC e pelo ID Token gerados, pedir para ele fazer um <b>teste de emissão</b> e conferir se saiu normal.</p>
+  </section>
+
+  <!-- NFC-E EM SANTA CATARINA -->
+  <section class="card proc" id="nfce-sc">
+    <h2>🏖️ Autorização de NFC-e em Santa Catarina</h2>
+    <p class="quando">Em Santa Catarina o processo é o <b>inverso</b> dos outros estados do Sul: é o software (Focus) que informa à SEFAZ a empresa que vai emitir.</p>
+
+    <h3>1. Cliente preenche a Grove NFC-e</h3>
+    <p>Orientar o cliente a ir em <b>Grove NFC-e</b> e preencher todos os campos. Em <b>Documentos fiscais</b> ele ainda não tem o CSC e o ID Token (são gerados depois da autorização), então preencher assim:</p>
+    <div class="msg" data-copia>Série: 1
+Último número: 0
+CSC: 0
+ID Token: 0</div>
+
+    <h3>2. Chamado na Focus</h3>
+    <p>Depois que o cliente criar o cadastro, abrir um chamado na Focus (mesmo caminho dos passos 3 a 6 do procedimento do Sul: um líder entra na Focus › dúvidas (?) › Abrir novo suporte) com:</p>
+    <ul><li><b>Assunto:</b> <code>Liberação CNPJ (Santa Catarina)</code></li></ul>
+    <div class="msg" data-copia>Boa tarde!
+
+Peço a liberação do CNPJ na SEFAZ para emissão de NFC-e.
+CNPJ: [CNPJ DO CLIENTE]
+
+Seria um cliente de Santa Catarina.</div>
+
+    <h3>3. Depois da liberação</h3>
+    <ol>
+      <li>Quando a Focus liberar, o credenciamento fica completo. Avisar o lojista.</li>
+      <li>O lojista fala com a contabilidade para gerar o <b>CSC</b> e o <b>ID Token</b> e troca os <code>0</code> na Grove NFC-e.</li>
+      <li>Seguir o procedimento padrão: explicar a <b>taxa de conveniência</b> e orientar o preenchimento dos <b>dados fiscais</b> dos produtos.</li>
+    </ol>
+  </section>
+
+  <!-- FIREFOX -->
+  <section class="card proc" id="firefox">
+    <h2>🖨️ Impressão automática no Firefox</h2>
+    <p class="quando">Para o Firefox imprimir os pedidos direto, sem abrir a janela de impressão.</p>
+    <ol>
+      <li>Abrir uma nova aba no Firefox.</li>
+      <li>Na barra de endereços, digitar <code>about:config</code> e apertar Enter.</li>
+      <li>Clicar em <b>"Aceitar o risco e continuar"</b>.</li>
+      <li>No campo de busca, digitar <code>print.always_print_silent</code>.</li>
+      <li>Clicar no ícone de setinhas (⇄) para mudar o valor para <code>true</code>.</li>
+      <li>Pronto: a impressão automática está ativada.</li>
+    </ol>
+    <div class="aviso">Se a configuração não aparecer na busca, clicar em <b>Booleano</b> e no <b>+</b> para criar com o valor <code>true</code>.</div>
+  </section>
+
+  <!-- ASAAS -->
+  <section class="card proc" id="asaas">
+    <h2>💳 Status do Asaas</h2>
+    <p class="quando">Quando o Pix Online, o crédito online ou os pagamentos do Asaas estiverem falhando para vários clientes ao mesmo tempo, conferir primeiro se o Asaas está com instabilidade.</p>
+    <p><a class="btn" href="https://status.asaas.com/" target="_blank" rel="noopener">Abrir status.asaas.com</a></p>
+    <p class="vazio">Se aparecer instabilidade ou incidente, avisar o cliente que é uma falha temporária do Asaas e acompanhar pela página. Se estiver tudo normal, seguir o diagnóstico do caso.</p>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true;},2200);}
+  function copia(t,ok){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast(ok||'Copiado!');},function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(ok||'Copiado!');}catch(e){}a.remove();});}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+  // botões de copiar nas mensagens prontas
+  document.querySelectorAll('[data-copia]').forEach(function(m){var b=document.createElement('button');b.type='button';b.textContent='Copiar';b.addEventListener('click',function(){copia(m.childNodes[0].textContent.trim(),'Mensagem copiada!');});m.appendChild(b);});
+
+  // busca
+  var norm=function(t){return (t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();};
+  $('q').addEventListener('input',function(){var q=norm(this.value.trim());document.querySelectorAll('.proc').forEach(function(s){s.hidden=!!q&&norm(s.innerText).indexOf(q)<0;});});
+
+  // ---------- acessos da equipe ----------
+  var token='';try{token=localStorage.getItem('impl-token')||'';}catch(e){}
+  var itens=[];
+  async function api(method,body){
+    var r=await fetch('/api/implantacao?acao=acessos',{method:method,headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+    var j=await r.json().catch(function(){return{};});
+    if(!r.ok){var e=new Error(j.erro||'Erro '+r.status);e.status=r.status;throw e;}
+    return j;
+  }
+  function pinta(){
+    var l=$('acc-lista');l.hidden=false;
+    l.innerHTML=itens.length?itens.map(function(x,i){
+      return '<div class="acc-it"><div class="t">'+esc(x.titulo)+'</div>'+
+        (x.link?'<div class="acc-row"><span class="l">Link</span><a href="'+esc(x.link)+'" target="_blank" rel="noopener">'+esc(x.link)+'</a></div>':'')+
+        (x.usuario?'<div class="acc-row"><span class="l">Usuário</span><code>'+esc(x.usuario)+'</code><button class="btn s" type="button" data-cp="u'+i+'">Copiar</button></div>':'')+
+        (x.senha?'<div class="acc-row"><span class="l">Senha</span><code data-sn="'+i+'">••••••••</code><button class="btn s" type="button" data-ver="'+i+'">Mostrar</button><button class="btn s" type="button" data-cp="s'+i+'">Copiar</button></div>':'')+
+        (x.obs?'<div class="vazio" style="font-size:.88rem">'+esc(x.obs)+'</div>':'')+'</div>';
+    }).join(''):'<p class="vazio">Nenhum acesso cadastrado ainda.'+($('acc-adm').hidden?' Peça para um administrador cadastrar.':' Clique em "Editar acessos" para cadastrar.')+'</p>';
+  }
+  $('acc-lista').addEventListener('click',function(e){
+    var v=e.target.closest('[data-ver]');if(v){var i=+v.dataset.ver,c=document.querySelector('[data-sn="'+i+'"]');var vis=v.textContent==='Ocultar';c.textContent=vis?'••••••••':itens[i].senha;v.textContent=vis?'Mostrar':'Ocultar';return;}
+    var cp=e.target.closest('[data-cp]');if(cp){var k=cp.dataset.cp,x=itens[+k.slice(1)];copia(k[0]==='u'?x.usuario:x.senha,k[0]==='u'?'Usuário copiado!':'Senha copiada!');}
+  });
+  function linhaEd(x){x=x||{};var d=document.createElement('div');d.className='ed';
+    d.innerHTML='<div class="g"><input data-k="titulo" placeholder="Ferramenta (ex.: ChatGPT)" value="'+esc(x.titulo)+'"><input data-k="link" placeholder="Link" value="'+esc(x.link)+'"></div><div class="g"><input data-k="usuario" placeholder="Usuário / e-mail" value="'+esc(x.usuario)+'" autocomplete="off"><input data-k="senha" placeholder="Senha" value="'+esc(x.senha)+'" autocomplete="off"></div><input data-k="obs" placeholder="Observação (opcional)" value="'+esc(x.obs)+'"><button class="btn s" type="button" data-rm style="justify-self:start">Remover</button>';
+    d.querySelector('[data-rm]').addEventListener('click',function(){d.remove();});return d;}
+  $('acc-editar').addEventListener('click',function(){var c=$('acc-campos');c.innerHTML='';(itens.length?itens:[{titulo:'ChatGPT',link:'https://chat.openai.com/'},{titulo:'Follow-up',link:'https://followup.whatsmenu.com.br/'}]).forEach(function(x){c.appendChild(linhaEd(x));});$('acc-form').hidden=false;this.hidden=true;});
+  $('acc-mais').addEventListener('click',function(){$('acc-campos').appendChild(linhaEd());});
+  $('acc-cancelar').addEventListener('click',function(){$('acc-form').hidden=true;$('acc-editar').hidden=false;});
+  $('acc-form').addEventListener('submit',async function(e){e.preventDefault();
+    var novos=[].map.call($('acc-campos').children,function(d){var o={};d.querySelectorAll('[data-k]').forEach(function(i){o[i.dataset.k]=i.value.trim();});return o;}).filter(function(o){return o.titulo;});
+    try{var j=await api('PUT',{itens:novos});itens=j.itens||[];pinta();$('acc-form').hidden=true;$('acc-editar').hidden=false;toast('Acessos salvos.');}catch(err){toast(err.message);}
+  });
+  (async function(){
+    if(!token){$('acc-sem').hidden=false;return;}
+    try{var j=await api('GET');itens=j.itens||[];$('acc-adm').hidden=!j.podeEditar;pinta();}
+    catch(err){$('acc-sem').hidden=false;if(err.status!==401)toast(err.message);}
+  })();
+
+  // abrir direto numa seção (#nfce-sul etc.) destacando
+  if(location.hash){var s=document.querySelector(location.hash);if(s){s.classList.add('hit');setTimeout(function(){s.classList.remove('hit');},2500);}}
+})();
+</script>
+<script src="glass.js" defer></script>
+</body>
+</html>
