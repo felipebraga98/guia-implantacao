@@ -217,9 +217,10 @@ dialog .para{color:var(--green-deep);font-weight:600}
     <section class="card">
       <div class="bar">
         <h2 id="lista-t">Clientes</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="imp-abrir" hidden>📥 Importar lista</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="sync-agora" hidden title="Busca agora os clientes novos no Relatório de ativação do WhatsMenu">🔄 Buscar no relatório</button><button class="btn" type="button" id="imp-abrir" hidden>📥 Importar lista</button>
         <input id="q" type="search" placeholder="Buscar e-mail, telefone ou anotação" aria-label="Buscar"></div>
       </div>
+      <p class="hint" id="sync-info" hidden style="margin:0 0 8px"></p>
       <div class="filters" id="filtros"></div>
       <div class="tbl">
         <table>
@@ -286,6 +287,16 @@ dialog .para{color:var(--green-deep);font-weight:600}
     return '<b>'+esc(quem)+'</b><br>'+esc(dataHora(x.atualizadoEm))+'<br><button type="button" class="link" data-h="'+esc(x.id)+'">histórico</button>';
   }
   function quando(v){var d=new Date(v);if(isNaN(d))return '';return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+
+  // ===== busca automática no relatório do WhatsMenu (todo dia 9h) =====
+  var syncLido=false;
+  function fmtQuando(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+  function textoSync(u){if(!u)return 'Busca automática no relatório: ainda não rodou.';return 'Última busca no relatório ('+fmtQuando(u.quando)+', '+esc(u.por||'')+'): '+(u.erro?'<b style="color:#b42318">erro — '+esc(u.erro)+'</b>':'<b>'+u.novos+' novo(s)</b>, '+u.ignorados+' já estavam na lista');}
+  async function mostraSync(){try{var j=await api('GET','sync-status');var el=$('sync-info');el.innerHTML=(j.configurado?'':'⚠️ Falta cadastrar a conta da integração na Vercel. ')+textoSync(j.ultimo)+' · roda sozinha todo dia às 9h.';el.hidden=false;}catch(e){}}
+  $('sync-agora').addEventListener('click',async function(){var b=this;b.disabled=true;var t=b.textContent;b.textContent='Buscando…';
+    try{var r=await api('POST','sync-relatorio',{});$('sync-info').innerHTML=textoSync(r);$('sync-info').hidden=false;var r2=await api('GET','clientes');lista=ordena(r2.clientes||[]);stFormulario();render();}
+    catch(e){$('sync-info').innerHTML='<b style="color:#b42318">'+esc(e.message)+'</b>';$('sync-info').hidden=false;}
+    b.disabled=false;b.textContent=t;});
 
   // ===== importar lista colada (só administradores) =====
   var impItens=[];
@@ -386,7 +397,7 @@ dialog .para{color:var(--green-deep);font-weight:600}
   // ---------- lista ----------
   async function carregar(){
     stCarregar();
-    try{var r=await api('GET','clientes');if(r.eu&&eu){eu.admin=!!r.eu.admin;}if(r.abas&&r.abas.length){ABAS=r.abas;if(ABAS.indexOf(aba)<0)aba=ABAS[0];}lista=ordena(r.clientes||[]);stFormulario();render();$('imp-abrir').hidden=!(eu&&eu.admin);}
+    try{var r=await api('GET','clientes');if(r.eu&&eu){eu.admin=!!r.eu.admin;}if(r.abas&&r.abas.length){ABAS=r.abas;if(ABAS.indexOf(aba)<0)aba=ABAS[0];}lista=ordena(r.clientes||[]);stFormulario();render();$('imp-abrir').hidden=!(eu&&eu.admin);$('sync-agora').hidden=!(eu&&eu.admin);if(eu&&eu.admin&&!syncLido){syncLido=true;mostraSync();}}
     catch(err){if(eu)$('tb').innerHTML='<tr><td colspan="7" class="empty">'+esc(err.message)+'</td></tr>';}
   }
 
