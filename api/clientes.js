@@ -9,6 +9,26 @@ const LISTAS = { pdvnovo: 'pdvnovo:clientes', finalizados: 'finalizados:clientes
 // Opções de marcação dos "Clientes atentos" (ex.: "Versão robô"), criadas pela própria equipe
 const OPCOES = 'atentos:opcoes';
 const CORES = ['verde', 'azul', 'amarelo', 'vermelho', 'roxo', 'cinza'];
+// Aba "Integrações": cada categoria (ex.: Entrega Express) tem a sua lista de clientes. Só administradores criam/apagam categorias.
+const CATS = 'integ:categorias';
+const CATS_INICIAIS = [{ id: 'entrega-express', nome: 'Entrega Express' }, { id: 'v5-ia-atendimento', nome: 'v5 - IA Atendimento' }];
+const chaveCat = (id) => 'integ:clientes:' + id;
+async function lerCategorias() {
+  if ((await redis(['SET', 'integ:semeado', '1', 'NX'])) === 'OK') {
+    for (const [i, c] of CATS_INICIAIS.entries()) await redis(['HSETNX', CATS, c.id, JSON.stringify(Object.assign({ ordem: i, criadoEm: new Date().toISOString() }, c))]);
+  }
+  const arr = (await redis(['HGETALL', CATS])) || [];
+  const out = [];
+  for (let i = 0; i < arr.length; i += 2) { try { out.push(JSON.parse(arr[i + 1])); } catch (e) {} }
+  return out.sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || String(a.criadoEm).localeCompare(String(b.criadoEm)));
+}
+async function lerLista(chave) {
+  const arr = (await redis(['HGETALL', chave])) || [];
+  const lista = [];
+  for (let i = 0; i < arr.length; i += 2) { try { lista.push(JSON.parse(arr[i + 1])); } catch (e) {} }
+  return lista.sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
+}
+const { equipeLogada } = require('./_equipe');
 async function lerOpcoes() {
   const arr = (await redis(['HGETALL', OPCOES])) || [];
   const out = [];
@@ -49,11 +69,51 @@ module.exports = async function handler(req, res) {
   }
 
   const nomeLista = String((req.query && req.query.lista) || 'pdvnovo');
-  const CHAVE = LISTAS[nomeLista];
-  if (!CHAVE) return res.status(400).json({ erro: 'Lista desconhecida.' });
+  const acao = String((req.query && req.query.acao) || '');
+  const corpo = () => (req.body && typeof req.body === 'object') ? req.body : (() => { try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } })();
 
   try {
-    const acao = String((req.query && req.query.acao) || '');
+    // ===== Integrações: categorias e listas de cada categoria =====
+    if (nomeLista === 'integ' && acao === 'categoria') {
+      const eu = await equipeLogada(req);
+      if (!eu || !eu.admin) return res.status(403).json({ erro: 'Só administradores podem criar ou apagar categorias.' });
+      const b = corpo();
+      const cats = await lerCategorias();
+      if (req.method === 'POST') {
+        const nome = limpa(b.nome, 40);
+        if (nome.length < 2) return res.status(400).json({ erro: 'Escreva o nome da categoria (ex.: Entrega Express).' });
+        if (cats.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) return res.status(400).json({ erro: 'Já existe uma categoria com esse nome.' });
+        if (cats.length >= 30) return res.status(400).json({ erro: 'Limite de 30 categorias.' });
+        const base = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'cat';
+        const id = cats.some((c) => c.id === base) ? base + '-' + Date.now().toString(36).slice(-4) : base;
+        const cat = { id, nome, ordem: cats.length, criadoEm: new Date().toISOString(), criadoPor: eu.nome || eu.usuario };
+        await redis(['HSET', CATS, id, JSON.stringify(cat)]);
+        return res.status(201).json({ categoria: cat, categorias: await lerCategorias() });
+      }
+      if (req.method === 'DELETE') {
+        const id = limpa(b.id, 40);
+        if (!cats.some((c) => c.id === id)) return res.status(404).json({ erro: 'Categoria não encontrada.' });
+        const n = Number(await redis(['HLEN', chaveCat(id)])) || 0;
+        if (n > 0) return res.status(400).json({ erro: 'Essa categoria ainda tem ' + n + ' cliente(s). Exclua ou mova os clientes antes de apagar a categoria.' });
+        await redis(['HDEL', CATS, id]);
+        return res.status(200).json({ categorias: await lerCategorias() });
+      }
+      return res.status(405).json({ erro: 'Método não permitido.' });
+    }
+    let CHAVE = LISTAS[nomeLista];
+    if (nomeLista === 'integ') {
+      const cats = await lerCategorias();
+      if (req.method === 'GET') {
+        const clientes = {};
+        for (const c of cats) clientes[c.id] = await lerLista(chaveCat(c.id));
+        return res.status(200).json({ categorias: cats, clientes, protegido: !!senha });
+      }
+      const cat = limpa(req.query && req.query.cat, 40);
+      if (!cats.some((c) => c.id === cat)) return res.status(400).json({ erro: 'Escolha uma categoria. Ela pode ter sido apagada: atualize a página.' });
+      CHAVE = chaveCat(cat);
+    }
+    if (!CHAVE) return res.status(400).json({ erro: 'Lista desconhecida.' });
+
     if (acao === 'opcao') {
       const b = (req.body && typeof req.body === 'object') ? req.body : (() => { try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; } })();
       if (req.method === 'POST') {
