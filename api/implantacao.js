@@ -147,6 +147,96 @@ function corpo(req) {
   try { return JSON.parse(req.body || '{}'); } catch (e) { return {}; }
 }
 
+
+// ===== importação de clientes (lista colada ou relatório do WhatsMenu): ignora quem já está na lista =====
+const chaveFone = (t) => { let d = String(t || '').replace(/\D/g, ''); if (d.length >= 12 && d.startsWith('55')) d = d.slice(2); return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : ''; };
+async function importarItens(itens, origem) {
+  await importarPlanilha();
+  const emails = new Set(), fones = new Set();
+  const arr = (await redis(['HGETALL', K.clientes])) || [];
+  for (let i = 0; i < arr.length; i += 2) {
+    try { const x = JSON.parse(arr[i + 1]); const e = String(x.email || '').trim().toLowerCase(); if (e) emails.add(e); const f = chaveFone(x.telefone); if (f) fones.add(f); } catch (e) {}
+  }
+  const quando = agora();
+  const cmd = ['HSET', K.clientes]; let novos = 0, ignorados = 0, invalidos = 0; const quem = [];
+  for (const b of itens) {
+    const email = limpa(b && b.email, 200), telefone = limpa(b && b.telefone, 40).replace(/\D/g, '');
+    const dataEntrada = /^\d{4}-\d{2}-\d{2}$/.test(limpa(b && b.dataEntrada, 10)) ? limpa(b.dataEntrada, 10) : '';
+    if (!email && !telefone) { invalidos++; continue; }
+    const e = email.toLowerCase(), f = chaveFone(telefone);
+    if ((e && emails.has(e)) || (f && fones.has(f))) { ignorados++; continue; }
+    const item = { id: novoId(), aba: ABAS[0], dataEntrada, email, telefone, status: limpa(b && b.status, 60), falta: '',
+      criadoPor: origem, criadoEm: quando, atualizadoPor: origem, atualizadoEm: quando, hist: [] };
+    if (e) emails.add(e); if (f) fones.add(f);
+    cmd.push(item.id, JSON.stringify(item)); novos++; quem.push(email || telefone);
+  }
+  if (novos) await redis(cmd);
+  return { novos, ignorados, invalidos, quem: quem.slice(0, 50) };
+}
+
+/** Entra no painel ADM do WhatsMenu com a conta da integração (WM_RELATORIO_EMAIL / WM_RELATORIO_SENHA, só na Vercel)
+ *  e baixa o "Relatório de ativação" (Relatórios implementados) dos últimos dias. Só leitura. */
+const WM_SITE = 'https://new.whatsmenu.com.br', WM_API = 'https://two.whatsmenu.com.br';
+const UA = 'Mozilla/5.0 (Guia WhatsMenu - importacao diaria)';
+async function tokenWhatsMenu() {
+  const usuario = process.env.WM_RELATORIO_EMAIL, senha = process.env.WM_RELATORIO_SENHA;
+  if (!usuario || !senha) throw new Error('Falta cadastrar WM_RELATORIO_EMAIL e WM_RELATORIO_SENHA nas variáveis da Vercel.');
+  const jar = {};
+  const guarda = (r) => {
+    const lista = typeof r.headers.getSetCookie === 'function' ? r.headers.getSetCookie() : (r.headers.get('set-cookie') ? [r.headers.get('set-cookie')] : []);
+    for (const c of lista) { const kv = String(c).split(';')[0]; const i = kv.indexOf('='); if (i > 0) jar[kv.slice(0, i).trim()] = kv.slice(i + 1); }
+  };
+  const cookie = () => Object.entries(jar).map(([k, v]) => k + '=' + v).join('; ');
+  let r = await fetch(WM_SITE + '/api/auth/csrf', { headers: { 'User-Agent': UA } }); guarda(r);
+  const { csrfToken } = await r.json().catch(() => ({}));
+  if (!csrfToken) throw new Error('O WhatsMenu não respondeu ao login (csrf).');
+  r = await fetch(WM_SITE + '/api/auth/callback/credentials', {
+    method: 'POST', redirect: 'manual',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie(), 'User-Agent': UA },
+    body: new URLSearchParams({ username: usuario, password: senha, ip: '', userAgent: UA, csrfToken, callbackUrl: WM_SITE + '/dashboard/request', json: 'true' }).toString(),
+  });
+  guarda(r);
+  r = await fetch(WM_SITE + '/api/auth/session', { headers: { Cookie: cookie(), 'User-Agent': UA } });
+  const s = await r.json().catch(() => ({}));
+  const tk = s && s.user && s.user.v3Token;
+  if (!tk) throw new Error('Não consegui entrar no WhatsMenu com a conta da integração. Confira o e-mail e a senha na Vercel.');
+  return tk;
+}
+const STATUS_WM = { at_risk: 'Em risco', growing: 'Em crescimento', growth: 'Em crescimento', in_growth: 'Em crescimento' };
+async function relatorioWhatsMenu(dias) {
+  const tk = await tokenWhatsMenu();
+  const fim = new Date(Date.now() - 3 * 3600e3), ini = new Date(fim.getTime() - (dias || 30) * 86400e3);
+  const ymd = (d) => d.toISOString().slice(0, 10);
+  const filters = { startDate: ymd(ini), finalDate: ymd(fim) };
+  const itens = [];
+  for (let page = 1; page <= 40; page++) {
+    const r = await fetch(WM_API + '/dashboard/reports/implemented-reports/' + page, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk, 'User-Agent': UA }, body: JSON.stringify({ filters, page }),
+    });
+    if (!r.ok) throw new Error('O relatório do WhatsMenu respondeu ' + r.status + '.');
+    const j = await r.json(); const u = (j && j.users) || {};
+    for (const x of u.data || []) {
+      const h = x.health || {};
+      const media = Number(h.averageOrdersPerOpenDay);
+      const status = STATUS_WM[h.status] || (Number.isFinite(media) ? (media >= 10 ? 'Em crescimento' : 'Em risco') : '');
+      itens.push({ dataEntrada: String(h.entryDate || x.created_at || '').slice(0, 10), email: x.email || '', telefone: x.whatsapp || '', status });
+    }
+    const m = u.meta || {}; if (!m.lastPage || page >= m.lastPage) break;
+  }
+  return { itens, periodo: filters };
+}
+async function sincronizarRelatorio(quem) {
+  const reg = { quando: agora(), por: quem };
+  try {
+    const { itens, periodo } = await relatorioWhatsMenu(30);
+    const r = await importarItens(itens, 'Relatório WhatsMenu (automático)');
+    Object.assign(reg, { lidos: itens.length, periodo }, r);
+    await registrarLog(`Busca no relatório do WhatsMenu (${quem}): ${r.novos} novo(s), ${r.ignorados} já estavam na lista`);
+  } catch (e) { reg.erro = e.message; }
+  await redis(['SET', 'impl:sync:ultimo', JSON.stringify(reg)]);
+  return reg;
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const { url, token } = cfg();
@@ -156,6 +246,13 @@ module.exports = async function handler(req, res) {
   const body = req.method === 'GET' ? {} : corpo(req);
 
   try {
+    // ---------- Vercel Cron: todo dia 9h (Brasília) busca os clientes novos no relatório do WhatsMenu ----------
+    if (acao === 'sync-relatorio' && req.method === 'GET') {
+      const segredo = process.env.CRON_SECRET;
+      if (!segredo || req.headers.authorization !== 'Bearer ' + segredo) return res.status(401).json({ erro: 'Não autorizado.' });
+      const r = await sincronizarRelatorio('Agendamento diário');
+      return res.status(r.erro ? 502 : 200).json(r);
+    }
     // ---------- contas ----------
     if (acao === 'config') {
       return res.status(200).json({ pedeSenhaEquipe: !!process.env.SENHA_EQUIPE });
@@ -499,32 +596,21 @@ module.exports = async function handler(req, res) {
     // ---------- importar lista colada (só administradores): ignora quem já está na lista ----------
     if (acao === 'importar-lista' && req.method === 'POST') {
       if (!eu.admin) return res.status(403).json({ erro: 'Só administradores podem importar listas.' });
-      await importarPlanilha();
       const itens = Array.isArray(body.itens) ? body.itens.slice(0, 2000) : [];
       if (!itens.length) return res.status(400).json({ erro: 'Nenhum cliente na lista.' });
-      // mesmo cliente = mesmo e-mail OU mesmo telefone (DDD + últimos 8 dígitos, para pegar números com e sem o 9)
-      const chaveFone = (t) => { let d = String(t || '').replace(/\D/g, ''); if (d.length >= 12 && d.startsWith('55')) d = d.slice(2); return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : ''; };
-      const emails = new Set(), fones = new Set();
-      const arr = (await redis(['HGETALL', K.clientes])) || [];
-      for (let i = 0; i < arr.length; i += 2) {
-        try { const x = JSON.parse(arr[i + 1]); const e = String(x.email || '').trim().toLowerCase(); if (e) emails.add(e); const f = chaveFone(x.telefone); if (f) fones.add(f); } catch (e) {}
-      }
-      const quando = agora(), origem = eu.nome + ' (importação de lista)';
-      const cmd = ['HSET', K.clientes]; const novos = []; let ignorados = 0, invalidos = 0;
-      for (const b of itens) {
-        const email = limpa(b && b.email, 200), telefone = limpa(b && b.telefone, 40).replace(/\D/g, '');
-        const dataEntrada = /^\d{4}-\d{2}-\d{2}$/.test(limpa(b && b.dataEntrada, 10)) ? limpa(b.dataEntrada, 10) : '';
-        if (!email && !telefone) { invalidos++; continue; }
-        const e = email.toLowerCase(), f = chaveFone(telefone);
-        if ((e && emails.has(e)) || (f && fones.has(f))) { ignorados++; continue; }
-        const item = { id: novoId(), aba: ABAS[0], dataEntrada, email, telefone, status: limpa(b && b.status, 60), falta: '',
-          criadoPor: origem, criadoEm: quando, atualizadoPor: origem, atualizadoEm: quando, hist: [] };
-        if (e) emails.add(e); if (f) fones.add(f);
-        cmd.push(item.id, JSON.stringify(item)); novos.push(item);
-      }
-      if (novos.length) await redis(cmd);
-      await registrarLog(`${eu.nome} importou uma lista: ${novos.length} novo(s), ${ignorados} já estavam na lista`);
-      return res.status(200).json({ novos: novos.length, ignorados, invalidos });
+      const r = await importarItens(itens, eu.nome + ' (importação de lista)');
+      await registrarLog(`${eu.nome} importou uma lista: ${r.novos} novo(s), ${r.ignorados} já estavam na lista`);
+      return res.status(200).json(r);
+    }
+    // ---------- busca automática no relatório do WhatsMenu ----------
+    if (acao === 'sync-relatorio' && req.method === 'POST') {
+      if (!eu.admin) return res.status(403).json({ erro: 'Só administradores.' });
+      const r = await sincronizarRelatorio(eu.nome);
+      return res.status(r.erro ? 502 : 200).json(r);
+    }
+    if (acao === 'sync-status' && req.method === 'GET') {
+      const raw = await redis(['GET', 'impl:sync:ultimo']);
+      return res.status(200).json({ ultimo: raw ? JSON.parse(raw) : null, configurado: !!(process.env.WM_RELATORIO_EMAIL && process.env.WM_RELATORIO_SENHA) });
     }
 
     // ---------- clientes ----------
