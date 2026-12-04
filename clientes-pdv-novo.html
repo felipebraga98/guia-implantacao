@@ -105,6 +105,17 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
 #d-op::backdrop{background:rgba(6,30,16,.55)}
 #d-op .opcoes{border:0;padding:22px;background:#fff}
 .op-x{border:0;background:var(--green-soft);color:var(--green-deep);width:32px;height:32px;border-radius:50%;font-weight:800;cursor:pointer}
+.cats{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.cats button.cat{font:700 .9rem var(--f-body);border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
+.cats button.cat[aria-pressed="true"]{background:var(--green-deep);border-color:var(--green-deep);color:#fff}
+.cats button.cat b{font-variant-numeric:tabular-nums;opacity:.7;margin-left:4px}
+.cats .nova{background:var(--green-soft);border-style:dashed;color:var(--green-deep)}
+.cats-t{font-weight:800;font-size:.85rem;color:var(--green-deep);margin-right:4px}
+#d-cat{border:0;border-radius:16px;padding:0;width:min(520px,calc(100vw - 32px));box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#d-cat::backdrop{background:rgba(6,30,16,.55)}
+#d-cat .opcoes{border:0;padding:22px;background:#fff}
+#cat-lista .linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+#cat-lista .linha button{border:0;background:transparent;color:#b42318;font-weight:700;cursor:pointer}
 </style>
 <link rel="stylesheet" href="glass.css">
 </head>
@@ -122,6 +133,7 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   <div class="abas" role="tablist" aria-label="Listas de clientes">
     <button type="button" role="tab" id="tab-pdvnovo" data-aba="pdvnovo" aria-selected="true">🧾 Clientes PDV Novo<span class="n" id="n-pdvnovo"></span></button>
     <button type="button" role="tab" id="tab-atentos" data-aba="atentos" aria-selected="false">👀 Clientes atentos<span class="n" id="n-atentos"></span></button>
+    <button type="button" role="tab" id="tab-integ" data-aba="integ" aria-selected="false">🔌 Integrações<span class="n" id="n-integ"></span></button>
   </div>
 
   <section class="card" id="senha-card" hidden>
@@ -136,6 +148,9 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   <div id="app">
   <section class="card">
     <div class="notice" id="notice" hidden></div>
+    <div id="cats-box" hidden style="margin-bottom:16px">
+      <div class="cats" id="cats" role="group" aria-label="Categorias de integração"></div>
+    </div>
     <h2 id="add-tit">Adicionar cliente</h2>
     <form class="grid" id="add" novalidate>
       <label for="f-email">E-mail do painel<input id="f-email" type="email" autocomplete="off" placeholder="cliente@email.com"></label>
@@ -180,21 +195,41 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
     </div>
 </dialog>
 
+<dialog id="d-cat" aria-label="Categorias de integração">
+  <div class="opcoes">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>Categorias de integração</h3><button type="button" class="op-x" id="fechar-cat" aria-label="Fechar">✕</button></div>
+    <p style="margin:0;color:var(--muted);font-size:.88rem">Cada categoria tem a sua lista de clientes (ex.: Entrega Express, v5 - IA Atendimento). Só dá para apagar uma categoria vazia.</p>
+    <div id="cat-lista"></div>
+    <form id="cat-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <input id="cat-nome" maxlength="40" placeholder="Nova categoria (ex.: iFood)" aria-label="Nome da nova categoria" style="flex:1;min-width:180px;font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:9px 10px">
+      <button class="btn sm" type="submit">Criar categoria</button>
+    </form>
+    <p class="msg" id="cat-msg" role="status"></p>
+  </div>
+</dialog>
+
 <script>
 (function(){
   var $=function(id){return document.getElementById(id);};
   var API='/api/clientes', senha='', chains={}, timers={}, filtro='';
   var ABAS={pdvnovo:{nome:'Clientes PDV Novo',sub:'Lista da equipe com os clientes do PDV novo. Cadastre cada cliente e atualize as observações conforme o atendimento andar.'},
-            atentos:{nome:'Clientes atentos',sub:'Clientes que precisam de atenção especial. Marque cada um com as opções da equipe (ex.: Versão robô) e filtre para achar rápido.'}};
-  var dados={pdvnovo:[],atentos:[]}, opcoes=[];
-  var aba=location.hash==='#atentos'?'atentos':'pdvnovo';
+            atentos:{nome:'Clientes atentos',sub:'Clientes que precisam de atenção especial. Marque cada um com as opções da equipe (ex.: Versão robô) e filtre para achar rápido.'},
+            integ:{nome:'Integrações',sub:'Clientes de cada integração (ex.: Entrega Express, v5 - IA Atendimento). Escolha a categoria e cadastre os clientes dela.'}};
+  var dados={pdvnovo:[],atentos:[],integ:{}}, opcoes=[], cats=[], cat='', souAdmin=false, integOk=true;
+  var aba=location.hash==='#atentos'?'atentos':/^#integ/.test(location.hash)?'integ':'pdvnovo';
+  (function(){var m=/^#integ=(.+)$/.exec(location.hash);if(m)cat=decodeURIComponent(m[1]);})();
+  function tok(){try{return localStorage.getItem('impl-token')||'';}catch(e){return '';}}
+  function catAtual(){return cats.filter(function(c){return c.id===cat;})[0];}
+  function listaAtual(){if(aba==='integ'){if(!dados.integ[cat])dados.integ[cat]=[];return dados.integ[cat];}return dados[aba];}
+  function nomeAba(){return aba==='integ'?(catAtual()?catAtual().nome:'Integrações'):ABAS[aba].nome;}
   try{senha=sessionStorage.getItem('pdv-senha')||'';localStorage.removeItem('pdv-nome');}catch(e){}
   function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function dt(v){var d=new Date(v);if(isNaN(d))return '—';return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
   function msg(t,ok){var m=$('msg');m.textContent=t;m.className='msg'+(ok?' ok':t?' err':'');}
   function notice(t){var n=$('notice');n.textContent=t;n.hidden=!t;}
-  async function api(method,body,lista,acao){
-    var r=await fetch(API+'?lista='+(lista||aba)+(acao?'&acao='+acao:''),{method:method,headers:{'Content-Type':'application/json','x-senha':senha},body:body?JSON.stringify(body):undefined});
+  async function api(method,body,lista,acao,c){
+    var l=lista||aba,h={'Content-Type':'application/json','x-senha':senha};if(tok())h.Authorization='Bearer '+tok();
+    var r=await fetch(API+'?lista='+l+(acao?'&acao='+acao:'')+(l==='integ'&&!acao&&method!=='GET'?'&cat='+encodeURIComponent(c||cat):''),{method:method,headers:h,body:body?JSON.stringify(body):undefined});
     var j={};try{j=await r.json();}catch(e){}
     if(r.status===401){pedirSenha(senha?'Senha incorreta. Tente de novo.':'');throw new Error('senha');}
     if(!r.ok)throw new Error(j.erro||'Não foi possível acessar a lista agora.');
@@ -208,6 +243,8 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
       var a=await api('GET',null,'pdvnovo'),b=await api('GET',null,'atentos');
       $('senha-card').hidden=true;$('app').hidden=false;
       dados.pdvnovo=a.clientes||[];dados.atentos=b.clientes||[];opcoes=b.opcoes||[];
+      try{var c=await api('GET',null,'integ');cats=c.categorias||[];dados.integ=c.clientes||{};integOk=true;}catch(e){if(e.message==='senha')throw e;integOk=false;}
+      if(!cats.some(function(x){return x.id===cat;}))cat=cats[0]?cats[0].id:'';
       render();if(!silencioso)notice('');
     }catch(e){
       if(e.message==='senha')return;
@@ -221,15 +258,26 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   function trocaAba(n){
     aba=n;filtro='';$('q').value='';
     document.querySelectorAll('.abas [data-aba]').forEach(function(t){t.setAttribute('aria-selected',t.dataset.aba===n?'true':'false');});
-    try{history.replaceState(null,'',n==='atentos'?'#atentos':location.pathname+location.search);}catch(e){}
+    marcaHash();
     render(true);
+  }
+  function marcaHash(){try{history.replaceState(null,'',aba==='atentos'?'#atentos':aba==='integ'?'#integ'+(cat?'='+encodeURIComponent(cat):''):location.pathname+location.search);}catch(e){}}
+  function desenhaCats(){
+    var tot=0;cats.forEach(function(c){tot+=(dados.integ[c.id]||[]).length;});$('n-integ').textContent=tot;
+    $('cats-box').hidden=aba!=='integ';if(aba!=='integ')return;
+    $('cats').innerHTML='<span class="cats-t">Categorias:</span>'+cats.map(function(c){return '<button type="button" class="cat" data-cat="'+esc(c.id)+'" aria-pressed="'+(c.id===cat)+'">'+esc(c.nome)+'<b>'+(dados.integ[c.id]||[]).length+'</b></button>';}).join('')+
+      (souAdmin?'<button type="button" class="cat nova" id="abrir-cat">＋ Nova categoria</button>':'')+
+      (!cats.length?'<span style="color:var(--muted);font-size:.88rem">'+(integOk?'Nenhuma categoria ainda.'+(souAdmin?'':' Peça a um administrador para criar.'):'Não foi possível carregar as integrações.')+'</span>':'');
+    $('cat-lista').innerHTML=cats.length?cats.map(function(c){var n=(dados.integ[c.id]||[]).length;return '<div class="linha"><span><b>'+esc(c.nome)+'</b> · '+n+' cliente'+(n===1?'':'s')+'</span>'+(n?'<span style="color:var(--muted);font-size:.8rem">tem clientes</span>':'<button type="button" data-delcat="'+esc(c.id)+'">Apagar</button>')+'</div>';}).join(''):'<p style="color:var(--muted)">Nenhuma categoria ainda.</p>';
   }
   document.querySelector('.abas').addEventListener('click',function(e){var b=e.target.closest('[data-aba]');if(b)trocaAba(b.dataset.aba);});
 
   function render(forcar){
     if(!forcar&&editando())return;
-    var lista=dados[aba]||[],at=aba==='atentos';
-    $('sub').textContent=ABAS[aba].sub;$('lista-tit').textContent=ABAS[aba].nome;$('add-tit').textContent='Adicionar cliente '+(at?'atento':'do PDV Novo');
+    var lista=listaAtual()||[],at=aba==='atentos',ig=aba==='integ';
+    desenhaCats();
+    $('sub').textContent=ABAS[aba].sub;$('lista-tit').textContent=nomeAba();$('add-tit').textContent=ig?'Adicionar cliente em '+nomeAba():'Adicionar cliente '+(at?'atento':'do PDV Novo');
+    $('add').hidden=ig&&!cat;$('add-tit').hidden=ig&&!cat;
     $('n-pdvnovo').textContent=dados.pdvnovo.length;$('n-atentos').textContent=dados.atentos.length;
     $('total').textContent=lista.length;$('total-l').textContent=lista.length===1?'cliente':'clientes';
     $('abrir-op').hidden=!at;$('f-marcas-box').hidden=!at;$('filtros').hidden=!at||!opcoes.length;
@@ -250,6 +298,7 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
       if(at&&filtro&&filtro!=='__sem'&&(x.marcadores||[]).indexOf(filtro)<0)return false;
       if(!q)return true;return String(x.email||'').toLowerCase().indexOf(q)>=0||String(x.por||'').toLowerCase().indexOf(q)>=0||String(x.obs||'').toLowerCase().indexOf(q)>=0||(qd&&String(x.telefone||'').replace(/\D/g,'').indexOf(qd)>=0);});
     var tb=$('tb');
+    if(ig&&!cat){tb.innerHTML='<tr><td colspan="'+col+'" class="empty">Crie ou escolha uma categoria para ver os clientes.</td></tr>';return;}
     if(!lista.length){tb.innerHTML='<tr><td colspan="'+col+'" class="empty">Nenhum cliente nesta lista ainda. Use o formulário acima para adicionar o primeiro.</td></tr>';return;}
     if(!rows.length){tb.innerHTML='<tr><td colspan="'+col+'" class="empty">Nenhum cliente encontrado com essa busca ou filtro.</td></tr>';return;}
     tb.innerHTML=rows.map(function(x){var id=esc(x.id),ms=(x.marcadores||[]).map(op).filter(Boolean);return '<tr data-id="'+id+'">'+
@@ -263,12 +312,12 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
       '<td><button type="button" class="del" data-del="'+id+'">Excluir</button></td></tr>';}).join('');
   }
 
-  function acha(id){return (dados[aba]||[]).findIndex(function(x){return x.id===id;});}
+  function acha(id){return (listaAtual()||[]).findIndex(function(x){return x.id===id;});}
   function salvar(id,campos){
     var v=$('v-'+id);if(v&&'obs' in campos)v.textContent='Salvando…';
-    var lista=aba;
-    var p=(chains[id]||Promise.resolve()).then(function(){return api('PATCH',Object.assign({id:id},campos),lista);})
-      .then(function(j){var i=dados[lista].findIndex(function(x){return x.id===id;});if(i>=0)dados[lista][i]=j.cliente;var v=$('v-'+id);if(v&&'obs' in campos)v.textContent='Salvo';notice('');})
+    var lista=aba,c=cat;
+    var p=(chains[id]||Promise.resolve()).then(function(){return api('PATCH',Object.assign({id:id},campos),lista,null,c);})
+      .then(function(j){var arr=lista==='integ'?(dados.integ[c]||[]):dados[lista];var i=arr.findIndex(function(x){return x.id===id;});if(i>=0)arr[i]=j.cliente;var v=$('v-'+id);if(v&&'obs' in campos)v.textContent='Salvo';notice('');})
       .catch(function(e){var v=$('v-'+id);if(v)v.textContent='Não salvou';if(e.message!=='senha')notice(e.message);});
     chains[id]=p;return p;
   }
@@ -283,7 +332,7 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
     if(e.target.matches('textarea')){clearTimeout(timers[tr.dataset.id]);salvar(tr.dataset.id,{obs:e.target.value});}
     if(e.target.matches('[data-marca]')){
       var id=tr.dataset.id,ms=[].map.call(tr.querySelectorAll('[data-marca]:checked'),function(i){return i.dataset.marca;});
-      var i=acha(id);if(i>=0)dados[aba][i].marcadores=ms;
+      var i=acha(id);if(i>=0)listaAtual()[i].marcadores=ms;
       var box=tr.querySelector('.marcas');[].forEach.call(box.querySelectorAll(':scope > .chip'),function(c){c.remove();});
       box.insertAdjacentHTML('afterbegin',ms.map(op).filter(Boolean).map(function(o){return chip(o);}).join(''));
       tr.querySelector('summary').textContent=ms.length?'Editar':'＋ Marcar';
@@ -296,6 +345,12 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   });
   document.addEventListener('focusout',function(e){if(e.target.matches&&e.target.matches('#tb textarea'))setTimeout(function(){if(!editando())render();},0);});
   document.addEventListener('click',async function(e){
+    var cb=e.target.closest('[data-cat]');if(cb){cat=cb.dataset.cat;$('q').value='';marcaHash();render(true);return;}
+    if(e.target.closest('#abrir-cat')){$('cat-msg').textContent='';$('d-cat').showModal();$('cat-nome').focus();return;}
+    var dc=e.target.closest('[data-delcat]');
+    if(dc){if(dc.dataset.c!=='1'){dc.dataset.c='1';dc.textContent='Confirmar?';setTimeout(function(){if(dc.isConnected){dc.dataset.c='';dc.textContent='Apagar';}},3000);return;}
+      try{var jc=await api('DELETE',{id:dc.dataset.delcat},'integ','categoria');cats=jc.categorias||[];delete dados.integ[dc.dataset.delcat];if(cat===dc.dataset.delcat)cat=cats[0]?cats[0].id:'';marcaHash();render(true);$('cat-msg').textContent='Categoria apagada.';$('cat-msg').className='msg ok';}catch(err){if(err.message!=='senha'){$('cat-msg').textContent=err.message;$('cat-msg').className='msg err';}}
+      return;}
     var f=e.target.closest('[data-f]');if(f){filtro=f.dataset.f===filtro?'':f.dataset.f;render(true);return;}
     var d=e.target.closest('[data-delop]');
     if(d){var o=op(d.dataset.delop);if(d.dataset.c!=='1'){d.dataset.c='1';d.textContent='apagar?';setTimeout(function(){if(d.isConnected){d.dataset.c='';d.textContent='×';}},3000);return;}
@@ -304,7 +359,7 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
     var b=e.target.closest('[data-del]');if(!b)return;
     if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';setTimeout(function(){if(b.isConnected){b.dataset.c='';b.textContent='Excluir';}},3500);return;}
     b.disabled=true;
-    try{await api('DELETE',{id:b.dataset.del});dados[aba]=dados[aba].filter(function(x){return x.id!==b.dataset.del;});render(true);}
+    try{await api('DELETE',{id:b.dataset.del});var nv=listaAtual().filter(function(x){return x.id!==b.dataset.del;});if(aba==='integ')dados.integ[cat]=nv;else dados[aba]=nv;render(true);}
     catch(err){b.disabled=false;if(err.message!=='senha')notice(err.message);}
   });
   $('op-form').addEventListener('submit',async function(e){
@@ -313,6 +368,14 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
     catch(err){if(err.message!=='senha'){$('op-msg').textContent=err.message;$('op-msg').className='msg err';}}
   });
   $('q').addEventListener('input',function(){render(true);});
+  $('cat-form').addEventListener('submit',async function(e){
+    e.preventDefault();var nome=$('cat-nome').value.trim();if(!nome){$('cat-nome').focus();return;}
+    try{var j=await api('POST',{nome:nome},'integ','categoria');cats=j.categorias||[];cat=j.categoria.id;dados.integ[cat]=dados.integ[cat]||[];$('cat-nome').value='';$('cat-msg').textContent='Categoria "'+nome+'" criada.';$('cat-msg').className='msg ok';marcaHash();render(true);}
+    catch(err){if(err.message!=='senha'){$('cat-msg').textContent=err.message;$('cat-msg').className='msg err';}}
+  });
+  $('fechar-cat').addEventListener('click',function(){$('d-cat').close();});
+  $('d-cat').addEventListener('click',function(e){if(e.target===this)this.close();});
+  (async function(){try{if(!tok())return;var r=await fetch('/api/implantacao?acao=eu',{headers:{Authorization:'Bearer '+tok()},cache:'no-store'});if(r.ok){var j=await r.json();souAdmin=!!j.admin;render(true);}}catch(e){}})();
   $('abrir-op').addEventListener('click',function(){$('op-msg').textContent='';$('d-op').showModal();$('op-nome').focus();});
   $('fechar-op').addEventListener('click',function(){$('d-op').close();});
   $('d-op').addEventListener('click',function(e){if(e.target===this)this.close();});
@@ -325,9 +388,9 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
     $('f-save').disabled=true;msg('');
     var ms=[].map.call(document.querySelectorAll('#f-marcas input:checked'),function(i){return i.value;});
     try{var j=await api('POST',{email:email,telefone:tel,obs:$('f-obs').value.trim(),por:por,marcadores:ms});
-      dados[aba].unshift(j.cliente);
+      listaAtual().unshift(j.cliente);
       ['f-email','f-tel','f-obs','f-por'].forEach(function(i){$(i).value='';});document.querySelectorAll('#f-marcas input').forEach(function(i){i.checked=false;});
-      render(true);msg('Cliente adicionado em '+ABAS[aba].nome+'.',true);$('f-email').focus();
+      render(true);msg('Cliente adicionado em '+nomeAba()+'.',true);$('f-email').focus();
     }catch(err){if(err.message!=='senha')msg(err.message);}
     $('f-save').disabled=false;
   });
