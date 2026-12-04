@@ -105,6 +105,9 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
 #d-op::backdrop{background:rgba(6,30,16,.55)}
 #d-op .opcoes{border:0;padding:22px;background:#fff}
 .op-x{border:0;background:var(--green-soft);color:var(--green-deep);width:32px;height:32px;border-radius:50%;font-weight:800;cursor:pointer}
+.abas .nova-cat{border-style:dashed}
+#cat-lista .linha input{flex:1;min-width:120px;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px}
+#cat-lista .linha .ren{color:var(--green-deep)!important}
 .cats{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .cats button.cat{font:700 .9rem var(--f-body);border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
 .cats button.cat[aria-pressed="true"]{background:var(--green-deep);border-color:var(--green-deep);color:#fff}
@@ -133,7 +136,7 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   <div class="abas" role="tablist" aria-label="Listas de clientes">
     <button type="button" role="tab" id="tab-pdvnovo" data-aba="pdvnovo" aria-selected="true">🧾 Clientes PDV Novo<span class="n" id="n-pdvnovo"></span></button>
     <button type="button" role="tab" id="tab-atentos" data-aba="atentos" aria-selected="false">👀 Clientes atentos<span class="n" id="n-atentos"></span></button>
-    <button type="button" role="tab" id="tab-integ" data-aba="integ" aria-selected="false">🔌 Integrações<span class="n" id="n-integ"></span></button>
+    <span id="abas-cat" style="display:contents"></span>
   </div>
 
   <section class="card" id="senha-card" hidden>
@@ -148,9 +151,6 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   <div id="app">
   <section class="card">
     <div class="notice" id="notice" hidden></div>
-    <div id="cats-box" hidden style="margin-bottom:16px">
-      <div class="cats" id="cats" role="group" aria-label="Categorias de integração"></div>
-    </div>
     <h2 id="add-tit">Adicionar cliente</h2>
     <form class="grid" id="add" novalidate>
       <label for="f-email">E-mail do painel<input id="f-email" type="email" autocomplete="off" placeholder="cliente@email.com"></label>
@@ -197,8 +197,8 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
 
 <dialog id="d-cat" aria-label="Categorias de integração">
   <div class="opcoes">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>Categorias de integração</h3><button type="button" class="op-x" id="fechar-cat" aria-label="Fechar">✕</button></div>
-    <p style="margin:0;color:var(--muted);font-size:.88rem">Cada categoria tem a sua lista de clientes (ex.: Entrega Express, v5 - IA Atendimento). Só dá para apagar uma categoria vazia.</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>Categorias</h3><button type="button" class="op-x" id="fechar-cat" aria-label="Fechar">✕</button></div>
+    <p style="margin:0;color:var(--muted);font-size:.88rem">Cada categoria vira uma aba com a sua lista de clientes. Aqui você cria, renomeia e exclui (só dá para excluir uma categoria sem clientes).</p>
     <div id="cat-lista"></div>
     <form id="cat-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <input id="cat-nome" maxlength="40" placeholder="Nova categoria (ex.: iFood)" aria-label="Nome da nova categoria" style="flex:1;min-width:180px;font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:9px 10px">
@@ -214,7 +214,7 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   var API='/api/clientes', senha='', chains={}, timers={}, filtro='';
   var ABAS={pdvnovo:{nome:'Clientes PDV Novo',sub:'Lista da equipe com os clientes do PDV novo. Cadastre cada cliente e atualize as observações conforme o atendimento andar.'},
             atentos:{nome:'Clientes atentos',sub:'Clientes que precisam de atenção especial. Marque cada um com as opções da equipe (ex.: Versão robô) e filtre para achar rápido.'},
-            integ:{nome:'Integrações',sub:'Clientes de cada integração (ex.: Entrega Express, v5 - IA Atendimento). Escolha a categoria e cadastre os clientes dela.'}};
+            integ:{nome:'Integrações',sub:'Clientes desta integração. Cadastre cada cliente e atualize as observações conforme o atendimento andar.'}};
   var dados={pdvnovo:[],atentos:[],integ:{}}, opcoes=[], cats=[], cat='', souAdmin=false, integOk=true;
   var aba=location.hash==='#atentos'?'atentos':/^#integ/.test(location.hash)?'integ':'pdvnovo';
   (function(){var m=/^#integ=(.+)$/.exec(location.hash);if(m)cat=decodeURIComponent(m[1]);})();
@@ -257,23 +257,21 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
 
   function trocaAba(n){
     aba=n;filtro='';$('q').value='';
-    document.querySelectorAll('.abas [data-aba]').forEach(function(t){t.setAttribute('aria-selected',t.dataset.aba===n?'true':'false');});
+    document.querySelectorAll('.abas [data-aba]').forEach(function(t){t.setAttribute('aria-selected',t.dataset.aba===n&&(!t.dataset.cat||t.dataset.cat===cat)?'true':'false');});
     marcaHash();
     render(true);
   }
   function marcaHash(){try{history.replaceState(null,'',aba==='atentos'?'#atentos':aba==='integ'?'#integ'+(cat?'='+encodeURIComponent(cat):''):location.pathname+location.search);}catch(e){}}
   function desenhaCats(){
-    var tot=0;cats.forEach(function(c){tot+=(dados.integ[c.id]||[]).length;});$('n-integ').textContent=tot;
-    $('cats-box').hidden=aba!=='integ';if(aba!=='integ')return;
-    $('cats').innerHTML='<span class="cats-t">Categorias:</span>'+cats.map(function(c){return '<button type="button" class="cat" data-cat="'+esc(c.id)+'" aria-pressed="'+(c.id===cat)+'">'+esc(c.nome)+'<b>'+(dados.integ[c.id]||[]).length+'</b></button>';}).join('')+
-      (souAdmin?'<button type="button" class="cat nova" id="abrir-cat">＋ Nova categoria</button>':'')+
-      (!cats.length?'<span style="color:var(--muted);font-size:.88rem">'+(integOk?'Nenhuma categoria ainda.'+(souAdmin?'':' Peça a um administrador para criar.'):'Não foi possível carregar as integrações.')+'</span>':'');
-    $('cat-lista').innerHTML=cats.length?cats.map(function(c){var n=(dados.integ[c.id]||[]).length;return '<div class="linha"><span><b>'+esc(c.nome)+'</b> · '+n+' cliente'+(n===1?'':'s')+'</span>'+(n?'<span style="color:var(--muted);font-size:.8rem">tem clientes</span>':'<button type="button" data-delcat="'+esc(c.id)+'">Apagar</button>')+'</div>';}).join(''):'<p style="color:var(--muted)">Nenhuma categoria ainda.</p>';
+    $('abas-cat').innerHTML=cats.map(function(c){var sel=aba==='integ'&&c.id===cat;return '<button type="button" role="tab" data-aba="integ" data-cat="'+esc(c.id)+'" aria-selected="'+sel+'">🔌 '+esc(c.nome)+'<span class="n">'+(dados.integ[c.id]||[]).length+'</span></button>';}).join('')+
+      (souAdmin?'<button type="button" class="nova-cat" id="abrir-cat" title="Criar, renomear ou excluir categorias">＋ Nova categoria</button>':'');
+    $('cat-lista').innerHTML=cats.length?cats.map(function(c){var n=(dados.integ[c.id]||[]).length;return '<div class="linha"><input value="'+esc(c.nome)+'" maxlength="40" aria-label="Nome da categoria '+esc(c.nome)+'" data-nomecat="'+esc(c.id)+'"><span style="color:var(--muted);font-size:.8rem;white-space:nowrap">'+n+' cliente'+(n===1?'':'s')+'</span><button type="button" class="ren" data-rencat="'+esc(c.id)+'">Salvar nome</button><button type="button" data-delcat="'+esc(c.id)+'"'+(n?' title="Exclua ou mova os clientes antes"':'')+'>Excluir</button></div>';}).join(''):'<p style="color:var(--muted)">Nenhuma categoria ainda.</p>';
   }
-  document.querySelector('.abas').addEventListener('click',function(e){var b=e.target.closest('[data-aba]');if(b)trocaAba(b.dataset.aba);});
+  document.querySelector('.abas').addEventListener('click',function(e){var b=e.target.closest('[data-aba]');if(!b)return;if(b.dataset.cat)cat=b.dataset.cat;trocaAba(b.dataset.aba);});
 
   function render(forcar){
     if(!forcar&&editando())return;
+    if(aba==='integ'&&!cats.some(function(c){return c.id===cat;})){if(cats.length)cat=cats[0].id;else{aba='pdvnovo';marcaHash();}}
     var lista=listaAtual()||[],at=aba==='atentos',ig=aba==='integ';
     desenhaCats();
     $('sub').textContent=ABAS[aba].sub;$('lista-tit').textContent=nomeAba();$('add-tit').textContent=ig?'Adicionar cliente em '+nomeAba():'Adicionar cliente '+(at?'atento':'do PDV Novo');
@@ -345,11 +343,14 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   });
   document.addEventListener('focusout',function(e){if(e.target.matches&&e.target.matches('#tb textarea'))setTimeout(function(){if(!editando())render();},0);});
   document.addEventListener('click',async function(e){
-    var cb=e.target.closest('[data-cat]');if(cb){cat=cb.dataset.cat;$('q').value='';marcaHash();render(true);return;}
+    var rc=e.target.closest('[data-rencat]');
+    if(rc){var inp=document.querySelector('[data-nomecat="'+rc.dataset.rencat+'"]');var nn=inp?inp.value.trim():'';if(nn.length<2){$('cat-msg').textContent='Escreva o novo nome.';$('cat-msg').className='msg err';return;}
+      try{var jr=await api('PATCH',{id:rc.dataset.rencat,nome:nn},'integ','categoria');cats=jr.categorias||[];render(true);$('cat-msg').textContent='Nome atualizado para "'+nn+'".';$('cat-msg').className='msg ok';}catch(err){if(err.message!=='senha'){$('cat-msg').textContent=err.message;$('cat-msg').className='msg err';}}
+      return;}
     if(e.target.closest('#abrir-cat')){$('cat-msg').textContent='';$('d-cat').showModal();$('cat-nome').focus();return;}
     var dc=e.target.closest('[data-delcat]');
-    if(dc){if(dc.dataset.c!=='1'){dc.dataset.c='1';dc.textContent='Confirmar?';setTimeout(function(){if(dc.isConnected){dc.dataset.c='';dc.textContent='Apagar';}},3000);return;}
-      try{var jc=await api('DELETE',{id:dc.dataset.delcat},'integ','categoria');cats=jc.categorias||[];delete dados.integ[dc.dataset.delcat];if(cat===dc.dataset.delcat)cat=cats[0]?cats[0].id:'';marcaHash();render(true);$('cat-msg').textContent='Categoria apagada.';$('cat-msg').className='msg ok';}catch(err){if(err.message!=='senha'){$('cat-msg').textContent=err.message;$('cat-msg').className='msg err';}}
+    if(dc){if(dc.dataset.c!=='1'){dc.dataset.c='1';dc.textContent='Confirmar?';setTimeout(function(){if(dc.isConnected){dc.dataset.c='';dc.textContent='Excluir';}},3000);return;}
+      try{var jc=await api('DELETE',{id:dc.dataset.delcat},'integ','categoria');cats=jc.categorias||[];delete dados.integ[dc.dataset.delcat];if(cat===dc.dataset.delcat)cat=cats[0]?cats[0].id:'';marcaHash();render(true);$('cat-msg').textContent='Categoria excluída.';$('cat-msg').className='msg ok';}catch(err){if(err.message!=='senha'){$('cat-msg').textContent=err.message;$('cat-msg').className='msg err';}}
       return;}
     var f=e.target.closest('[data-f]');if(f){filtro=f.dataset.f===filtro?'':f.dataset.f;render(true);return;}
     var d=e.target.closest('[data-delop]');
