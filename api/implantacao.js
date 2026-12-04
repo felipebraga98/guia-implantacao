@@ -177,7 +177,8 @@ async function importarItens(itens, origem) {
 /** Entra no painel ADM do WhatsMenu com a conta da integração (WM_RELATORIO_EMAIL / WM_RELATORIO_SENHA, só na Vercel)
  *  e baixa o "Relatório de ativação" (Relatórios implementados) dos últimos dias. Só leitura. */
 const WM_SITE = 'https://new.whatsmenu.com.br', WM_API = 'https://two.whatsmenu.com.br';
-const UA = 'Mozilla/5.0 (Guia WhatsMenu - importacao diaria)';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const CAB_SITE = { Origin: 'https://new.whatsmenu.com.br', Referer: 'https://new.whatsmenu.com.br/adm/report/implemented-reports', Accept: 'application/json, text/plain, */*', 'Accept-Language': 'pt-BR,pt;q=0.9' };
 async function tokenWhatsMenu() {
   const usuario = process.env.WM_RELATORIO_EMAIL, senha = process.env.WM_RELATORIO_SENHA;
   if (!usuario || !senha) throw new Error('Falta cadastrar WM_RELATORIO_EMAIL e WM_RELATORIO_SENHA nas variáveis da Vercel.');
@@ -192,7 +193,7 @@ async function tokenWhatsMenu() {
   if (!csrfToken) throw new Error('O WhatsMenu não respondeu ao login (csrf).');
   r = await fetch(WM_SITE + '/api/auth/callback/credentials', {
     method: 'POST', redirect: 'manual',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie(), 'User-Agent': UA },
+    headers: Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie(), 'User-Agent': UA }, CAB_SITE),
     body: new URLSearchParams({ username: usuario, password: senha, ip: '', userAgent: UA, csrfToken, callbackUrl: WM_SITE + '/dashboard/request', json: 'true' }).toString(),
   });
   guarda(r);
@@ -211,9 +212,12 @@ async function relatorioWhatsMenu(dias) {
   const itens = [];
   for (let page = 1; page <= 40; page++) {
     const r = await fetch(WM_API + '/dashboard/reports/implemented-reports/' + page, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk, 'User-Agent': UA }, body: JSON.stringify({ filters, page }),
+      method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk, 'User-Agent': UA }, CAB_SITE), body: JSON.stringify({ filters, page }),
     });
-    if (!r.ok) throw new Error('O relatório do WhatsMenu respondeu ' + r.status + '.');
+    if (!r.ok) {
+      const txt = (await r.text().catch(() => '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+      throw new Error('O relatório do WhatsMenu respondeu ' + r.status + (txt ? ' (' + txt + ')' : '') + '.');
+    }
     const j = await r.json(); const u = (j && j.users) || {};
     for (const x of u.data || []) {
       const h = x.health || {};
