@@ -95,6 +95,7 @@ td select.st-nao{background:#fff3e0;color:#9a4b00;font-weight:700;border-color:#
 .st-gerir span.fixa{background:#eef2ef;color:#4a5a50}
 .st-gerir button{all:unset;cursor:pointer;font-weight:800;padding:0 2px;color:#a3231b}
 #d-st input{width:100%;box-sizing:border-box}
+#imp-tab table{min-width:0!important;width:100%;table-layout:auto}#imp-tab th,#imp-tab td{padding:6px 8px!important;white-space:nowrap;font-size:.82rem}
 td input.st-fin,td select.st-fin{background:var(--green-soft);color:var(--green-deep);font-weight:700;border-color:#9fd6b1}
 td input.st-cresc,td select.st-cresc{background:#e3ecff;color:#1f3f9f;font-weight:700;border-color:#b6c8f5}
 td input.st-risco,td select.st-risco{background:#fdecec;color:#a3231b;font-weight:700;border-color:#efb3ae}
@@ -216,7 +217,8 @@ dialog .para{color:var(--green-deep);font-weight:600}
     <section class="card">
       <div class="bar">
         <h2 id="lista-t">Clientes</h2>
-        <input id="q" type="search" placeholder="Buscar e-mail, telefone ou anotação" aria-label="Buscar">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="imp-abrir" hidden>📥 Importar lista</button>
+        <input id="q" type="search" placeholder="Buscar e-mail, telefone ou anotação" aria-label="Buscar"></div>
       </div>
       <div class="filters" id="filtros"></div>
       <div class="tbl">
@@ -244,6 +246,16 @@ dialog .para{color:var(--green-deep);font-weight:600}
   </form>
   <div class="hint" style="margin-top:14px">Questões da equipe:</div>
   <div class="st-gerir" id="st-lista"></div>
+</dialog>
+
+<dialog id="d-imp" style="max-width:760px">
+  <h3>Importar lista de clientes</h3>
+  <span class="hint">Copie as linhas do relatório (data de entrada, e-mail, telefone e status) e cole aqui. Quem já está na lista, pelo mesmo e-mail ou telefone, é ignorado.</span>
+  <textarea id="imp-txt" rows="9" style="width:100%;box-sizing:border-box;margin-top:10px;font:13px/1.4 ui-monospace,Consolas,monospace;border:1.5px solid var(--line);border-radius:10px;padding:10px" placeholder="01/10/2026	cliente@email.com	11999999999&#10;532	55	9.67	Em risco"></textarea>
+  <div id="imp-prev" class="hint" style="margin-top:10px"></div>
+  <div id="imp-tab" style="max-height:38vh;overflow:auto;margin-top:8px"></div>
+  <p class="msg" id="imp-msg" role="status"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" type="button" id="imp-ok" disabled>Importar</button><button class="btn" type="button" id="imp-x" style="background:#eef2ef;color:#1b2b22">Fechar</button></div>
 </dialog>
 
 <dialog id="hist">
@@ -274,6 +286,45 @@ dialog .para{color:var(--green-deep);font-weight:600}
     return '<b>'+esc(quem)+'</b><br>'+esc(dataHora(x.atualizadoEm))+'<br><button type="button" class="link" data-h="'+esc(x.id)+'">histórico</button>';
   }
   function quando(v){var d=new Date(v);if(isNaN(d))return '';return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+
+  // ===== importar lista colada (só administradores) =====
+  var impItens=[];
+  function chaveFone(t){var d=String(t||'').replace(/\D/g,'');if(d.length>=12&&d.indexOf('55')===0)d=d.slice(2);return d.length>=10?d.slice(0,2)+d.slice(-8):'';}
+  function lerLista(txt){
+    var re=/(\d{2})\/(\d{2})\/(\d{4})[ \t]+([^\s@]+@[^\s@]+\.[^\s@]+)[ \t]*([^\n]*)/g,m,achados=[],out=[];
+    while((m=re.exec(txt)))achados.push({m:m,ini:m.index,fim:re.lastIndex});
+    achados.forEach(function(o,i){
+      var bloco=txt.slice(o.fim,i+1<achados.length?achados[i+1].ini:txt.length);
+      var linha=(bloco.split('\n').filter(function(l){return l.trim();})[0]||'');
+      var campos=linha.split('\t').map(function(x){return x.trim();}).filter(Boolean).filter(function(x){return !/^[\d.,]+$/.test(x);});
+      var st=campos[0]||'';
+      out.push({dataEntrada:o.m[3]+'-'+o.m[2]+'-'+o.m[1],email:o.m[4],telefone:o.m[5].replace(/\D/g,''),status:st});
+    });
+    return out;
+  }
+  function previaImp(){
+    var itens=lerLista($('imp-txt').value),emails={},fones={},novos=[],ja=0,rep=0;
+    lista.forEach(function(x){var e=String(x.email||'').trim().toLowerCase();if(e)emails[e]=1;var f=chaveFone(x.telefone);if(f)fones[f]=1;});
+    var vistos={};
+    itens.forEach(function(x){var e=x.email.toLowerCase(),f=chaveFone(x.telefone);
+      if(emails[e]||(f&&fones[f])){ja++;return;}
+      if(vistos[e]||(f&&vistos['f'+f])){rep++;return;}
+      vistos[e]=1;if(f)vistos['f'+f]=1;novos.push(x);});
+    impItens=novos;
+    $('imp-prev').innerHTML=itens.length?'<b>'+itens.length+'</b> cliente(s) na lista colada · <b style="color:var(--green-deep)">'+novos.length+' novo(s)</b> para importar · '+ja+' já estão no guia (ignorados)'+(rep?' · '+rep+' repetido(s) na própria lista':''):'Cole a lista acima.';
+    $('imp-tab').innerHTML=novos.length?'<table style="width:100%;font-size:.85rem"><thead><tr><th>Data entrada</th><th>E-mail</th><th>Telefone</th><th>Status</th></tr></thead><tbody>'+novos.map(function(x){return '<tr><td>'+esc(x.dataEntrada.split('-').reverse().join('/'))+'</td><td>'+esc(x.email)+'</td><td>'+esc(x.telefone)+'</td><td>'+esc(x.status||'—')+'</td></tr>';}).join('')+'</tbody></table>':'';
+    $('imp-ok').disabled=!novos.length;$('imp-ok').textContent=novos.length?'Importar '+novos.length+' cliente(s)':'Importar';
+  }
+  $('imp-abrir').addEventListener('click',function(){$('imp-txt').value='';$('imp-msg').textContent='';previaImp();$('d-imp').showModal();$('imp-txt').focus();});
+  $('imp-x').addEventListener('click',function(){$('d-imp').close();});
+  $('imp-txt').addEventListener('input',previaImp);
+  $('imp-ok').addEventListener('click',async function(){
+    if(!impItens.length)return;var b=this;b.disabled=true;b.textContent='Importando…';
+    try{var tot=0,ign=0;for(var i=0;i<impItens.length;i+=500){var r=await api('POST','importar-lista',{itens:impItens.slice(i,i+500)});tot+=r.novos;ign+=r.ignorados;}
+      $('imp-msg').textContent=tot+' cliente(s) importado(s)'+(ign?' · '+ign+' já estavam na lista':'')+'.';$('imp-msg').className='msg ok';
+      var r2=await api('GET','clientes');lista=ordena(r2.clientes||[]);stFormulario();render();$('imp-txt').value='';previaImp();}
+    catch(e){$('imp-msg').textContent=e.message;$('imp-msg').className='msg err';b.disabled=false;b.textContent='Importar';}
+  });
 
   async function api(method,acao,body){
     var r=await fetch(API+'?acao='+acao,{method:method,headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},body:body?JSON.stringify(body):undefined,cache:'no-store'});
@@ -335,7 +386,7 @@ dialog .para{color:var(--green-deep);font-weight:600}
   // ---------- lista ----------
   async function carregar(){
     stCarregar();
-    try{var r=await api('GET','clientes');if(r.eu&&eu){eu.admin=!!r.eu.admin;}if(r.abas&&r.abas.length){ABAS=r.abas;if(ABAS.indexOf(aba)<0)aba=ABAS[0];}lista=ordena(r.clientes||[]);stFormulario();render();}
+    try{var r=await api('GET','clientes');if(r.eu&&eu){eu.admin=!!r.eu.admin;}if(r.abas&&r.abas.length){ABAS=r.abas;if(ABAS.indexOf(aba)<0)aba=ABAS[0];}lista=ordena(r.clientes||[]);stFormulario();render();$('imp-abrir').hidden=!(eu&&eu.admin);}
     catch(err){if(eu)$('tb').innerHTML='<tr><td colspan="7" class="empty">'+esc(err.message)+'</td></tr>';}
   }
 
