@@ -37,6 +37,8 @@ const PADRAO = {
   feriados: ['2026-11-20', '2026-12-25', '2027-01-01', '2027-02-08', '2027-02-09', '2027-03-26', '2027-04-21', '2027-05-01', '2027-05-27', '2027-09-07', '2027-10-12', '2027-11-02', '2027-11-15', '2027-11-20', '2027-12-25'],
   especiais: {},          // { 'AAAA-MM-DD': [['13:00','17:00']] } ; [] = fechado nesse dia
   bloqueios: {},          // { 'AAAA-MM-DD': ['10:00','10:30'] } ; ['*'] = dia inteiro
+  vagasHorario: {},       // vagas de um horário num dia: { 'AAAA-MM-DD': { '12:00': 3 } }
+  vagasSemana: {},        // vagas de um horário toda semana: { '1': { '12:00': 3 } } (0 = domingo)
   tipos: [{ id: 'implantacao', nome: 'Configuração do painel', descricao: 'Vamos configurar o seu painel com você.', duracao: 60, ativo: true }],
   local: 'Vamos chamar você no WhatsApp informado.',
   linkVideo: '',
@@ -119,6 +121,12 @@ function normalizaConfig(b, atual) {
     const hs = b.bloqueios[d].filter((h) => h === '*' || HORA_RE.test(h));
     if (hs.length) c.bloqueios[d] = Array.from(new Set(hs)).slice(0, 96);
   });
+  const vagasMapa = (o, chaveOk, maxChaves) => { const out = {}; Object.keys(o || {}).slice(0, maxChaves).forEach((k) => {
+    if (!chaveOk(k) || !o[k] || typeof o[k] !== 'object') return; const m = {};
+    Object.keys(o[k]).slice(0, 96).forEach((h) => { const v = Math.round(Number(o[k][h])); if (HORA_RE.test(h) && v >= 0 && v <= 20) m[h] = v; });
+    if (Object.keys(m).length) out[k] = m; }); return out; };
+  c.vagasHorario = vagasMapa(b.vagasHorario || atual.vagasHorario, (k) => DATA_RE.test(k), 400);
+  c.vagasSemana = vagasMapa(b.vagasSemana || atual.vagasSemana, (k) => /^[0-6]$/.test(k), 7);
   c.tipos = (Array.isArray(b.tipos) ? b.tipos : []).slice(0, 10).map((t, i) => ({
     id: limpa(t.id, 30).replace(/[^a-z0-9-]/gi, '').toLowerCase() || 'tipo' + (i + 1),
     nome: limpa(t.nome, 60) || 'Atendimento',
@@ -161,6 +169,13 @@ function horariosDoDia(data, c) {
   return Array.from(set).filter((h) => !bloq.includes(h)).sort();
 }
 
+/** Quantos clientes cabem nesse horário: vale o que foi definido para o dia, depois para o dia da semana, depois o padrão. */
+function vagasDe(c, data, hora) {
+  const d = (c.vagasHorario || {})[data]; if (d && d[hora] != null) return d[hora];
+  const s = (c.vagasSemana || {})[String(new Date(data + 'T12:00:00Z').getUTCDay())]; if (s && s[hora] != null) return s[hora];
+  return c.vagas;
+}
+
 function ocupa(r) {
   if (OCUPA.includes(r.status || 'aguardando')) return true;
   return r.status === 'pendente' && (r.expiraEm || 0) > Date.now();
@@ -193,10 +208,10 @@ function montarAgenda(c, reservas, ignorarId, diasExtras, equipe) {
       horarios: hs.map((h) => {
         const t = paraMin(h);
         const conflitos = doDia.filter((r) => Math.abs(paraMin(r.hora) - t) < janela).length;
-        const livre = !lotadoDia && minutosAte(data, h) >= c.antecedencia ? Math.max(0, c.vagas - conflitos) : 0;
+        const livre = !lotadoDia && minutosAte(data, h) >= c.antecedencia ? Math.max(0, vagasDe(c, data, h) - conflitos) : 0;
         if (!equipe) return { hora: h, vagas: livre };
         // equipe: além das vagas normais, tem as vagas extras de encaixe e não respeita o limite do dia
-        const total = minutosAte(data, h) >= c.antecedencia ? Math.max(0, c.vagas + (c.vagasEquipe || 0) - conflitos) : 0;
+        const total = minutosAte(data, h) >= c.antecedencia ? Math.max(0, vagasDe(c, data, h) + (c.vagasEquipe || 0) - conflitos) : 0;
         return { hora: h, vagas: total, extra: total > 0 && livre === 0 };
       }),
     });
@@ -215,7 +230,7 @@ function horarioLivre(c, reservas, data, hora, ignorarId, ignorarAntecedencia, m
   if (!equipe && c.maxPorDia > 0 && doDia.length >= c.maxPorDia) return 'Esse dia já está lotado. Escolha outro.';
   const t = paraMin(hora);
   const conflitos = doDia.filter((r) => Math.abs(paraMin(r.hora) - t) < c.passo + c.intervalo).length;
-  if (conflitos >= c.vagas + (equipe ? (c.vagasEquipe || 0) : 0)) return equipe ? 'Esse horário já usou todas as vagas, inclusive as de encaixe. Marque "Encaixe livre" para agendar mesmo assim.' : 'Esse horário acabou de ser ocupado. Escolha outro.';
+  if (conflitos >= vagasDe(c, data, hora) + (equipe ? (c.vagasEquipe || 0) : 0)) return equipe ? 'Esse horário já usou todas as vagas, inclusive as de encaixe. Marque "Encaixe livre" para agendar mesmo assim.' : 'Esse horário acabou de ser ocupado. Escolha outro.';
   return '';
 }
 
@@ -1178,6 +1193,34 @@ module.exports = async function handler(req, res) {
         } catch (e) { erros++; }
       }
       return res.status(200).json({ criados, repetidos, erros });
+    }
+
+    if (acao === 'vagas-horario' && req.method === 'POST') {
+      // a equipe pode AUMENTAR as vagas de um horário; DIMINUIR é só para administradores
+      const b = lerBody(req);
+      const data = limpa(b.data, 10), hora = limpa(b.hora, 5), semana = !!b.semana;
+      if (!DATA_RE.test(data) || !HORA_RE.test(hora)) return res.status(400).json({ erro: 'Dia ou horário inválido.' });
+      const atual = JSON.parse((await redis(['GET', K.config])) || '{}');
+      if (!eu.admin) {
+        const cAtual = Object.assign({}, PADRAO, atual);
+        const dow = String(new Date(data + 'T12:00:00Z').getUTCDay());
+        const antes = vagasDe(cAtual, data, hora);
+        // valor que vai valer depois da mudança
+        const semanaAntes = ((cAtual.vagasSemana || {})[dow] || {})[hora];
+        const novo = b.padrao ? (semana ? cAtual.vagas : (semanaAntes != null ? semanaAntes : cAtual.vagas)) : Math.round(Number(b.vagas));
+        const semanaMenor = semana && novo < (semanaAntes != null ? semanaAntes : cAtual.vagas);
+        if (novo < antes || semanaMenor) return res.status(403).json({ erro: 'Só administradores podem diminuir as vagas de um horário. Você pode aumentar (hoje: ' + antes + ').' });
+      }
+      const mapa = semana ? (atual.vagasSemana = atual.vagasSemana || {}) : (atual.vagasHorario = atual.vagasHorario || {});
+      const chave = semana ? String(new Date(data + 'T12:00:00Z').getUTCDay()) : data;
+      const m = mapa[chave] || {};
+      if (b.padrao) delete m[hora];
+      else { const v = Math.round(Number(b.vagas)); if (!(v >= 0 && v <= 20)) return res.status(400).json({ erro: 'Escolha de 0 a 20 vagas.' }); m[hora] = v; }
+      // ao definir "toda semana", tira um valor só daquele dia que ficaria por cima
+      if (semana && atual.vagasHorario && atual.vagasHorario[data]) { delete atual.vagasHorario[data][hora]; if (!Object.keys(atual.vagasHorario[data]).length) delete atual.vagasHorario[data]; }
+      if (Object.keys(m).length) mapa[chave] = m; else delete mapa[chave];
+      await redis(['SET', K.config, JSON.stringify(atual)]);
+      return res.status(200).json({ ok: true, vagasHorario: atual.vagasHorario || {}, vagasSemana: atual.vagasSemana || {} });
     }
 
     if (acao === 'bloqueio' && req.method === 'POST') {
