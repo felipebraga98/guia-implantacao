@@ -496,6 +496,37 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    // ---------- importar lista colada (só administradores): ignora quem já está na lista ----------
+    if (acao === 'importar-lista' && req.method === 'POST') {
+      if (!eu.admin) return res.status(403).json({ erro: 'Só administradores podem importar listas.' });
+      await importarPlanilha();
+      const itens = Array.isArray(body.itens) ? body.itens.slice(0, 2000) : [];
+      if (!itens.length) return res.status(400).json({ erro: 'Nenhum cliente na lista.' });
+      // mesmo cliente = mesmo e-mail OU mesmo telefone (DDD + últimos 8 dígitos, para pegar números com e sem o 9)
+      const chaveFone = (t) => { let d = String(t || '').replace(/\D/g, ''); if (d.length >= 12 && d.startsWith('55')) d = d.slice(2); return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : ''; };
+      const emails = new Set(), fones = new Set();
+      const arr = (await redis(['HGETALL', K.clientes])) || [];
+      for (let i = 0; i < arr.length; i += 2) {
+        try { const x = JSON.parse(arr[i + 1]); const e = String(x.email || '').trim().toLowerCase(); if (e) emails.add(e); const f = chaveFone(x.telefone); if (f) fones.add(f); } catch (e) {}
+      }
+      const quando = agora(), origem = eu.nome + ' (importação de lista)';
+      const cmd = ['HSET', K.clientes]; const novos = []; let ignorados = 0, invalidos = 0;
+      for (const b of itens) {
+        const email = limpa(b && b.email, 200), telefone = limpa(b && b.telefone, 40).replace(/\D/g, '');
+        const dataEntrada = /^\d{4}-\d{2}-\d{2}$/.test(limpa(b && b.dataEntrada, 10)) ? limpa(b.dataEntrada, 10) : '';
+        if (!email && !telefone) { invalidos++; continue; }
+        const e = email.toLowerCase(), f = chaveFone(telefone);
+        if ((e && emails.has(e)) || (f && fones.has(f))) { ignorados++; continue; }
+        const item = { id: novoId(), aba: ABAS[0], dataEntrada, email, telefone, status: limpa(b && b.status, 60), falta: '',
+          criadoPor: origem, criadoEm: quando, atualizadoPor: origem, atualizadoEm: quando, hist: [] };
+        if (e) emails.add(e); if (f) fones.add(f);
+        cmd.push(item.id, JSON.stringify(item)); novos.push(item);
+      }
+      if (novos.length) await redis(cmd);
+      await registrarLog(`${eu.nome} importou uma lista: ${novos.length} novo(s), ${ignorados} já estavam na lista`);
+      return res.status(200).json({ novos: novos.length, ignorados, invalidos });
+    }
+
     // ---------- clientes ----------
     if (acao !== 'clientes') return res.status(404).json({ erro: 'Ação desconhecida.' });
 
