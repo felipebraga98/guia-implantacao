@@ -144,6 +144,7 @@ fieldset.disp legend{font-weight:700;font-size:.92rem;padding:0;margin-bottom:5p
         <label class="hp" aria-hidden="true">Site<input id="site" tabindex="-1" autocomplete="off"></label>
         <div class="resumo full" id="resumo">Nenhum horário escolhido ainda.</div>
         <p class="msg full" id="msg" role="status"></p>
+        <div class="full" id="ja-box" hidden><a class="btn v full" id="ja-sup" href="#" target="_blank" rel="noopener">💬 Falar com o suporte da WhatsMenu para remarcar</a></div>
         <button class="btn full" id="enviar" disabled>Confirmar agendamento</button>
         <button class="btn b full" type="button" id="voltar-ger" hidden>Voltar sem remarcar</button>
       </form>
@@ -266,7 +267,7 @@ fieldset.disp legend{font-weight:700;font-size:.92rem;padding:0;margin-bottom:5p
 
   $('form').addEventListener('submit',async function(e){
     e.preventDefault(); if(enviando)return;
-    var msg=$('msg'); msg.className='msg full'; msg.textContent='';
+    var msg=$('msg'); msg.className='msg full'; msg.textContent=''; $('ja-box').hidden=true;
     var url='/api/agendamento', dados;
     if(modo==='remarcar'){url='/api/agendamento?acao=remarcar';dados={t:gTok,data:dia,hora:hora};}
     else{
@@ -282,6 +283,7 @@ fieldset.disp legend{font-weight:700;font-size:.92rem;padding:0;margin-bottom:5p
       var j=await r.json().catch(function(){return {}});
       if(!r.ok){
         msg.textContent=j.erro||'Não foi possível agendar.'; msg.classList.add('err');
+        if(j.jaAgendado){if(j.suporte){$('ja-sup').href=j.suporte;$('ja-box').hidden=false;}return;}
         if(r.status===409){hora=null;if(modo==='remarcar')await abreGerenciar(gTok,true);else await carregar();}
         return;
       }

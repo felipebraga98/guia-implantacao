@@ -388,6 +388,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
         <h3 class="cfg-tit">💬 Página e e-mails</h3><h4 class="cfg-sub">Página do cliente</h4>
       <div class="grid2">
         <label>Onde acontece o atendimento<input id="c-local" maxlength="200"></label>
+        <label>WhatsApp do suporte <span class="muted" style="font-weight:600;font-size:.82rem">(botão para o cliente remarcar quando já tem horário no mesmo dia)</span><input id="c-sup" type="tel" inputmode="tel" maxlength="20" placeholder="(11) 93703-6875"></label>
         <label>Link fixo de vídeo (opcional, substitui a sala WhatsMenu)<input id="c-video" type="url" placeholder="Deixe vazio para usar a chamada WhatsMenu"></label>
       </div>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="c-chamada"> Criar uma chamada de vídeo WhatsMenu com link diferente para cada agendamento (o cliente recebe o link na confirmação e no e-mail)</label>
@@ -1200,7 +1201,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     pintaDias();
     $('c-passo').value=String(cfgEd.passo);$('c-vagas').value=cfgEd.vagas;$('c-vagas-eq').value=cfgEd.vagasEquipe==null?2:cfgEd.vagasEquipe;$('c-max').value=cfgEd.maxPorDia||'';$('c-int').value=cfgEd.intervalo;$('c-ant').value=cfgEd.antecedencia;$('c-dias').value=cfgEd.diasAFrente;$('c-alarme').value=cfgEd.alarmeMin||15;$('c-prox').value=String(cfgEd.proxQtd||1);
     pintaTipos();pintaChips();
-    $('c-local').value=cfgEd.local||'';$('c-video').value=cfgEd.linkVideo||'';$('c-sucesso').value=cfgEd.textoSucesso||'';
+    $('c-local').value=cfgEd.local||'';$('c-sup').value=(cfgEd.suporteWhats||'').replace(/^55(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3');$('c-video').value=cfgEd.linkVideo||'';$('c-sucesso').value=cfgEd.textoSucesso||'';
     var l=cfgEd.lembretes||{};$('c-chamada').checked=cfgEd.chamadaPropria!==false;$('c-l-conf').checked=!!l.confirmacao;$('c-l-vesp').checked=!!l.vespera;$('c-l-hora').checked=!!l.umaHora;$('c-l-nao').checked=l.naoAtendeu!==false;$('c-conf-email').checked=!!cfgEd.confirmarEmail;
     pintaWhats();carregaRem();if(!$('ia-chave').dataset.ok){$('ia-chave').dataset.ok=1;carregaIA(false);}carregaTc(false);
     $('c-email-st').textContent=emailOk?'✅ Envio de e-mail configurado.':'⚠️ O envio de e-mail ainda não está configurado no Vercel (EMAIL_USUARIO e EMAIL_SENHA_APP). Sem isso, os e-mails ficam desligados.';
@@ -1246,11 +1247,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     if(b.dataset.esp)delete cfgEd.especiais[b.dataset.esp];
     if(b.dataset.blq){var p=b.dataset.blq.split('|');cfgEd.bloqueios[p[0]]=cfgEd.bloqueios[p[0]].filter(function(h){return h!==p[1]});if(!cfgEd.bloqueios[p[0]].length)delete cfgEd.bloqueios[p[0]];}
     marcaSujo();pintaChips();});});
-  ['c-passo','c-vagas','c-vagas-eq','c-max','c-int','c-ant','c-dias','c-alarme','c-local','c-video','c-sucesso','c-l-conf','c-l-vesp','c-l-hora','c-l-nao','c-conf-email','c-chamada'].forEach(function(id){$(id).addEventListener('input',marcaSujo);$(id).addEventListener('change',marcaSujo);});
+  ['c-passo','c-vagas','c-vagas-eq','c-max','c-int','c-ant','c-dias','c-alarme','c-local','c-sup','c-video','c-sucesso','c-l-conf','c-l-vesp','c-l-hora','c-l-nao','c-conf-email','c-chamada'].forEach(function(id){$(id).addEventListener('input',marcaSujo);$(id).addEventListener('change',marcaSujo);});
   async function salvaConfig(extra){
     leDias();leTipos();
     var body=Object.assign({},cfgEd,{passo:+$('c-passo').value,vagas:+$('c-vagas').value,vagasEquipe:Math.max(0,+$('c-vagas-eq').value||0),maxPorDia:+$('c-max').value||0,intervalo:+$('c-int').value,antecedencia:+$('c-ant').value,diasAFrente:+$('c-dias').value,alarmeMin:+$('c-alarme').value||15,proxQtd:+$('c-prox').value||1,
-      local:$('c-local').value,linkVideo:$('c-video').value,textoSucesso:$('c-sucesso').value,
+      local:$('c-local').value,suporteWhats:$('c-sup').value,linkVideo:$('c-video').value,textoSucesso:$('c-sucesso').value,
       lembretes:{confirmacao:$('c-l-conf').checked,vespera:$('c-l-vesp').checked,umaHora:$('c-l-hora').checked,naoAtendeu:$('c-l-nao').checked},confirmarEmail:$('c-conf-email').checked,chamadaPropria:$('c-chamada').checked,whats:leWhats()},extra||{});
     for(var d=0;d<7;d++){var bad=(body.horarios[d]||[]).some(function(f){return min(f[0])>min(f[1])});if(bad){toast(DSL[d]+': o último horário está antes do primeiro.');return;}}
     $('c-salvar').disabled=true;
