@@ -90,6 +90,15 @@ module.exports = async function handler(req, res) {
         await redis(['HSET', CATS, id, JSON.stringify(cat)]);
         return res.status(201).json({ categoria: cat, categorias: await lerCategorias() });
       }
+      if (req.method === 'PATCH') {
+        const id = limpa(b.id, 40), nome = limpa(b.nome, 40);
+        const atual = cats.find((c) => c.id === id);
+        if (!atual) return res.status(404).json({ erro: 'Categoria não encontrada. Atualize a página.' });
+        if (nome.length < 2) return res.status(400).json({ erro: 'Escreva o novo nome da categoria.' });
+        if (cats.some((c) => c.id !== id && c.nome.toLowerCase() === nome.toLowerCase())) return res.status(400).json({ erro: 'Já existe uma categoria com esse nome.' });
+        await redis(['HSET', CATS, id, JSON.stringify(Object.assign({}, atual, { nome, editadoPor: eu.nome || eu.usuario, editadoEm: new Date().toISOString() }))]);
+        return res.status(200).json({ categorias: await lerCategorias() });
+      }
       if (req.method === 'DELETE') {
         const id = limpa(b.id, 40);
         if (!cats.some((c) => c.id === id)) return res.status(404).json({ erro: 'Categoria não encontrada.' });
