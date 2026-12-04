@@ -74,6 +74,14 @@ module.exports = async function handler(req, res) {
 
   try {
     // ===== Integrações: categorias e listas de cada categoria =====
+    if (nomeLista === 'integ' && acao === 'aba-oculta' && req.method === 'POST') {
+      const eu = await equipeLogada(req);
+      if (!eu || !eu.admin) return res.status(403).json({ erro: 'Só administradores podem excluir abas.' });
+      const b = corpo(); const id = limpa(b.id, 20);
+      if (!['pdvnovo', 'atentos'].includes(id)) return res.status(400).json({ erro: 'Aba desconhecida.' });
+      await redis([b.oculta === false ? 'SREM' : 'SADD', 'clientes:abas-ocultas', id]);
+      return res.status(200).json({ ocultas: (await redis(['SMEMBERS', 'clientes:abas-ocultas'])) || [] });
+    }
     if (nomeLista === 'integ' && acao === 'categoria') {
       const eu = await equipeLogada(req);
       if (!eu || !eu.admin) return res.status(403).json({ erro: 'Só administradores podem criar ou apagar categorias.' });
@@ -103,7 +111,15 @@ module.exports = async function handler(req, res) {
         const id = limpa(b.id, 40);
         if (!cats.some((c) => c.id === id)) return res.status(404).json({ erro: 'Categoria não encontrada.' });
         const n = Number(await redis(['HLEN', chaveCat(id)])) || 0;
-        if (n > 0) return res.status(400).json({ erro: 'Essa categoria ainda tem ' + n + ' cliente(s). Exclua ou mova os clientes antes de apagar a categoria.' });
+        if (n > 0 && b.confirmar !== true) return res.status(409).json({ erro: 'Essa categoria tem ' + n + ' cliente(s). Confirme para excluir mesmo assim.', clientes: n });
+        if (n > 0) {
+          // guarda uma cópia antes de excluir (dá para recuperar pelo banco, se precisar)
+          const copia = 'integ:lixeira:' + id + ':' + Date.now();
+          const arr = (await redis(['HGETALL', chaveCat(id)])) || [];
+          if (arr.length) await redis(['HSET', copia, ...arr]);
+          await redis(['HSET', copia, '__categoria', JSON.stringify(Object.assign({}, cats.find((c) => c.id === id), { excluidaPor: eu.nome || eu.usuario, excluidaEm: new Date().toISOString() }))]);
+          await redis(['DEL', chaveCat(id)]);
+        }
         await redis(['HDEL', CATS, id]);
         return res.status(200).json({ categorias: await lerCategorias() });
       }
@@ -115,7 +131,7 @@ module.exports = async function handler(req, res) {
       if (req.method === 'GET') {
         const clientes = {};
         for (const c of cats) clientes[c.id] = await lerLista(chaveCat(c.id));
-        return res.status(200).json({ categorias: cats, clientes, protegido: !!senha });
+        return res.status(200).json({ categorias: cats, clientes, ocultas: (await redis(['SMEMBERS', 'clientes:abas-ocultas'])) || [], protegido: !!senha });
       }
       const cat = limpa(req.query && req.query.cat, 40);
       if (!cats.some((c) => c.id === cat)) return res.status(400).json({ erro: 'Escolha uma categoria. Ela pode ter sido apagada: atualize a página.' });
