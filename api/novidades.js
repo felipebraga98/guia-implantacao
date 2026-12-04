@@ -78,6 +78,11 @@ module.exports = async function handler(req, res) {
       const b = lerBody(req);
       const coluna = limpa(b.coluna, 40) || 'Beta';
       const alvo = GH.semAcento(coluna);
+      // mesma coluna mesmo com nome um pouco diferente ("Em homologação", "🧪 Homologação", "Beta ✅"...)
+      const grupoCol = (t) => { const x = GH.semAcento(t).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+        return /homolog|approv/.test(x) ? 'homologacao' : /\bbeta\b/.test(x) ? 'beta' : /produ/.test(x) ? 'producao' : /conclu|\bdone\b|complet/.test(x) ? 'concluido'
+          : /andamento|progress/.test(x) ? 'andamento' : /observ/.test(x) ? 'observacao' : /\bpend/.test(x) ? 'pendencias' : /a fazer|to ?do|backlog/.test(x) ? 'afazer' : x; };
+      const alvoG = grupoCol(coluna);
       const itens = Array.isArray(b.itens) ? b.itens.slice(0, 3000) : [];
       const res2 = [];
       // a planilha também alimenta a aba "Cards" (todas as colunas), quando não há leitura automática
@@ -96,7 +101,7 @@ module.exports = async function handler(req, res) {
         const m = it.url.match(/github\.com\/([^/]+\/[^/]+)\/(?:issues|pull)\/(\d+)/i);
         it.numero = m ? +m[2] : 0; if (!it.repo && m) it.repo = m[1];
         if (b.salvarCards && !b.publicar) continue;
-        if (!it.titulo || GH.semAcento(it.status) !== alvo) continue;
+        if (!it.titulo || grupoCol(it.status) !== alvoG) continue;
         const chave = 'url:' + (it.url || it.titulo).toLowerCase() + '|' + alvo;
         if (b.publicar) {
           const novo = await redis(['SADD', GH.CHAVE_PUBLICADOS, chave]);
