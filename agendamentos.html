@@ -98,6 +98,14 @@ a.btn{text-decoration:none;display:inline-block}
 .cel.livre{cursor:pointer}
 .cel.livre:hover,.cel.livre:focus-visible{background:var(--green-tint);outline:none}
 .cel.livre:hover::after,.cel.livre:focus-visible::after{content:"+";position:absolute;right:6px;top:2px;color:var(--green);font-weight:800}
+.cel .vg{font-size:.7rem;font-weight:800;color:var(--green-deep);background:var(--green-tint);border-radius:999px;padding:1px 7px;align-self:flex-start}
+.cel.cheio .vg{color:#8a4b00;background:#fff2cc}
+.cel.temev{cursor:pointer}
+.menu-cel .vg-form{padding:4px 12px 10px;display:grid;gap:8px;max-width:250px}
+.menu-cel .vg-form input[type=number]{width:80px;font:inherit;font-weight:800;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px}
+.menu-cel .vg-form label{display:flex!important;flex-direction:row!important;gap:8px;align-items:center;justify-content:flex-start;text-align:left;font-size:.88rem;font-weight:600;color:var(--ink)!important;margin:0}
+.menu-cel .vg-form input[type=radio]{width:auto!important;margin:0;flex:none}
+.menu-cel .vg-form .btn{width:auto}
 .cel.bloq{background:repeating-linear-gradient(135deg,var(--bad-soft) 0 6px,#fff 6px 12px);cursor:pointer}
 .cel.bloq::before{content:"Bloqueado";font-size:.72rem;font-weight:700;color:var(--bad)}
 .cel.passou{opacity:.75}
@@ -702,6 +710,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     var set={};faixasDoDia(d).forEach(function(f){for(var t=min(f[0]);t<=min(f[1]);t+=config.passo)set[hh(t)]=1;});
     return Object.keys(set).sort();
   }
+  function vagasDe(d,h){var a=(config.vagasHorario||{})[d];if(a&&a[h]!=null)return a[h];var s=(config.vagasSemana||{})[String(dow(d))];if(s&&s[h]!=null)return s[h];return config.vagas||1;}
+  function vagasPersonalizada(d,h){var a=(config.vagasHorario||{})[d];if(a&&a[h]!=null)return 'dia';var s=(config.vagasSemana||{})[String(dow(d))];if(s&&s[h]!=null)return 'semana';return '';}
   function bloqueado(d,h){var b=(config.bloqueios||{})[d]||[];return b.indexOf('*')>=0||b.indexOf(h)>=0;}
 
   // ---------- semana ----------
@@ -728,9 +738,10 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
       vis.forEach(function(d){
         var evs=(porDia[d]||[]).filter(function(r){return r.hora===hr;});
         var aberto=horariosDoDia(d).indexOf(hr)>=0, blq=aberto&&bloqueado(d,hr), passou=Date.parse(d+'T'+hr+':00-03:00')<Date.now();
-        var cls='cel'+(!aberto?' fora':blq?' bloq':(!passou&&!evs.length?' livre':''))+(passou?' passou':'');
-        var clicavel=aberto&&!passou&&!evs.length;
-        h+='<div class="'+cls+'" data-d="'+d+'" data-h="'+hr+'"'+(clicavel?' tabindex="0" role="button" aria-label="'+(blq?'Horário bloqueado':'Horário livre')+', '+DSL[dow(d)]+' '+br(d)+' às '+hr+'"':'')+'>'+evs.map(function(r){
+        var vg=aberto&&!blq?vagasDe(d,hr):0,pers=aberto&&!blq&&vagasPersonalizada(d,hr),ocup=evs.filter(function(r){return r.status!=='cancelado';}).length;
+        var cls='cel'+(!aberto?' fora':blq?' bloq':(!passou&&!evs.length?' livre':''))+(passou?' passou':'')+(aberto&&!passou&&evs.length&&!blq?' temev':'')+(pers&&ocup>=vg?' cheio':'');
+        var clicavel=aberto&&!passou;
+        h+='<div class="'+cls+'" data-d="'+d+'" data-h="'+hr+'"'+(clicavel?' tabindex="0" role="button" aria-label="'+(blq?'Horário bloqueado':'Horário livre')+', '+DSL[dow(d)]+' '+br(d)+' às '+hr+'"':'')+'>'+(pers?'<span class="vg" title="Vagas definidas '+(pers==='dia'?'só para este dia':'para toda '+DSL[dow(d)].toLowerCase())+'">👥 '+(evs.length?ocup+'/':'')+vg+' vaga'+(vg===1?'':'s')+'</span>':'')+evs.map(function(r){
           var ema=emAt(r);return '<button type="button" class="ev s-'+r.status+(ema?' em-atend':'')+'" data-id="'+r.id+'"'+(ema?' title="Em atendimento com '+esc(r.emAtendimento.por)+'"':'')+'><b>'+r.hora+' '+esc(r.nome)+'</b><span>'+(ema?'🟡 com '+esc(String(r.emAtendimento.por).split(' ')[0]):esc(r.loja)+(r.consultorNome?' · '+esc(r.consultorNome.split(' ')[0]):''))+'</span></button>';
         }).join('')+'</div>';
       });
@@ -742,21 +753,25 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
   $('sem-hoje').onclick=function(){semanaIni=segunda(hojeBR());renderSemana();};
   $('grade').addEventListener('click',function(e){
     var ev=e.target.closest('.ev');if(ev){abreDet(ev.dataset.id);return;}
-    var c=e.target.closest('.cel.livre,.cel.bloq');if(c&&!c.querySelector('.ev')&&!c.classList.contains('passou'))menuCel(c,e.clientX,e.clientY);
+    var c=e.target.closest('.cel.livre,.cel.bloq,.cel.temev');if(c&&!c.classList.contains('passou'))menuCel(c,e.clientX,e.clientY);
   });
   $('grade').addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('cel')){e.preventDefault();var r=e.target.getBoundingClientRect();menuCel(e.target,r.left+10,r.bottom);}});
   function menuCel(c,x,y){
     var m=$('menu-cel'),d=c.dataset.d,h=c.dataset.h,blq=c.classList.contains('bloq'),diaBlq=bloqueado(d,'*')&&((config.bloqueios[d]||[]).indexOf('*')>=0);
+    var vgAt=vagasDe(d,h),pers=vagasPersonalizada(d,h);
+    function btVagas(){return '<button type="button" data-a="vagas">👥 Vagas neste horário: <b>'+vgAt+'</b>'+(pers?' <span style="font-size:.78rem;color:var(--muted)">('+(pers==='dia'?'só este dia':'toda '+DSL[dow(d)].toLowerCase())+')</span>':'')+'</button>';}
     m.innerHTML='<div style="padding:6px 12px;font-weight:800">'+DSL[dow(d)]+', '+br(d)+' às '+h+'</div>'+
       (eu&&eu.admin?
+        (blq?'':btVagas())+
         (blq?'<button type="button" data-a="liberar">✅ Liberar este horário</button>':'<button type="button" data-a="novo">➕ Agendar um cliente aqui</button><button type="button" data-a="bloquear">⛔ Bloquear este horário</button>')+
         '<button type="button" data-a="dia">'+(diaBlq?'✅ Liberar o dia todo':'⛔ Bloquear o dia todo')+'</button>'
-      :(blq?'<div style="padding:4px 12px 8px;color:var(--muted);font-size:.85rem;max-width:230px">⛔ Horário bloqueado. Só um administrador pode liberar.</div>':'<button type="button" data-a="novo">➕ Agendar um cliente aqui</button>'));
+      :(blq?'<div style="padding:4px 12px 8px;color:var(--muted);font-size:.85rem;max-width:230px">⛔ Horário bloqueado. Só um administrador pode liberar.</div>':'<button type="button" data-a="novo">➕ Agendar um cliente aqui</button>'+btVagas()));
     m.hidden=false;
     m.style.left=Math.max(8,Math.min(x,innerWidth-240))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-m.offsetHeight-10))+'px';
     m.onclick=async function(ev){
       var b=ev.target.closest('button[data-a]');if(!b)return;m.hidden=true;
       if(b.dataset.a==='novo'){abreNovo(d,h);return;}
+      if(b.dataset.a==='vagas'){formVagas(m,d,h,x,y);return;}
       if(!(eu&&eu.admin)){toast('Só administradores podem bloquear ou liberar horários.');return;}
       var lib=b.dataset.a==='liberar'||(b.dataset.a==='dia'&&diaBlq);
       try{
@@ -766,7 +781,31 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     };
     var b0=m.querySelector('button');if(b0)b0.focus();
   }
-  document.addEventListener('click',function(e){var m=$('menu-cel');if(!m.hidden&&!m.contains(e.target)&&!e.target.closest('.cel'))m.hidden=true;});
+  // definir quantos clientes cabem num horário (só admin): só neste dia ou toda semana nesse dia
+  function formVagas(m,d,h,x,y){
+    var pers=vagasPersonalizada(d,h),nomeDia=DSL[dow(d)].toLowerCase(),adm=!!(eu&&eu.admin);
+    m.innerHTML='<div style="padding:6px 12px;font-weight:800">👥 Vagas · '+DSL[dow(d)]+', '+br(d)+' às '+h+'</div>'+
+      '<form class="vg-form" id="vg-form"><label>Clientes neste horário <input id="vg-n" type="number" min="'+(adm?0:vagasDe(d,h))+'" max="20" value="'+vagasDe(d,h)+'"></label>'+
+      (adm?'':'<span style="font-size:.78rem;color:#8a4b00">Você pode aumentar. Para diminuir, peça a um administrador.</span>')+
+      '<label><input type="radio" name="vg-onde" value="dia"'+(pers!=='semana'?' checked':'')+'> Só neste dia ('+br(d)+')</label>'+
+      '<label><input type="radio" name="vg-onde" value="semana"'+(pers==='semana'?' checked':'')+'> Toda '+nomeDia+' às '+h+'</label>'+
+      '<span style="font-size:.78rem;color:var(--muted)">Padrão da agenda: '+(config.vagas||1)+'. Com 0, o cliente não vê esse horário (a equipe ainda pode encaixar).</span>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn g sm" type="submit">Salvar</button>'+(pers&&(adm||(config.vagas||1)>=vagasDe(d,h))?'<button class="btn sm" type="button" id="vg-padrao">Voltar ao padrão</button>':'')+'</div></form>';
+    m.hidden=false;m.style.top=Math.max(8,Math.min(y,innerHeight-m.offsetHeight-10))+'px';
+    var envia=async function(corpo){
+      try{var j=await api('POST','vagas-horario',Object.assign({data:d,hora:h},corpo));
+        config.vagasHorario=j.vagasHorario;config.vagasSemana=j.vagasSemana;if(cfgEd){cfgEd.vagasHorario=clone(j.vagasHorario);cfgEd.vagasSemana=clone(j.vagasSemana);}
+        m.hidden=true;renderSemana();toast(corpo.padrao?'Horário voltou ao padrão ('+(config.vagas||1)+' vaga(s)).':'Pronto: '+corpo.vagas+' vaga(s) '+(corpo.semana?'toda '+nomeDia+' às '+h:'em '+br(d)+' às '+h)+'.');}
+      catch(err){if(err.message!=='login')toast(err.message);}
+    };
+    m.onclick=null;
+    $('vg-form').onsubmit=function(ev){ev.preventDefault();var n=Math.round(+$('vg-n').value);if(!(n>=0&&n<=20)){toast('Escolha de 0 a 20.');return;}
+      if(!adm&&n<vagasDe(d,h)){toast('Só administradores podem diminuir as vagas. Hoje são '+vagasDe(d,h)+'.');return;}
+      var sem=m.querySelector('input[name=vg-onde]:checked').value==='semana';envia({vagas:n,semana:sem});};
+    var bp=$('vg-padrao');if(bp)bp.onclick=function(){envia({padrao:true,semana:pers==='semana'});};
+    $('vg-n').focus();$('vg-n').select();
+  }
+  document.addEventListener('click',function(e){var m=$('menu-cel');if(!m.hidden&&e.target.isConnected&&!m.contains(e.target)&&!e.target.closest('.cel'))m.hidden=true;});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')$('menu-cel').hidden=true;});
 
   // ---------- lista ----------
