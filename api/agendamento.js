@@ -25,6 +25,7 @@ const K = {
 };
 
 const PADRAO = {
+  suporteWhats: '5511937036875', // WhatsApp do suporte (botão para o cliente remarcar)
   horarios: { 0: [], 1: [['10:00', '19:30']], 2: [['10:00', '19:30']], 3: [['10:00', '19:30']], 4: [['10:00', '19:30']], 5: [['10:00', '19:30']], 6: [['10:00', '18:00']] },
   passo: 30,              // de quanto em quanto tempo começa um horário (min)
   vagas: 1,               // clientes no mesmo horário (ex.: número de consultores)
@@ -127,6 +128,7 @@ function normalizaConfig(b, atual) {
   }));
   if (!c.tipos.some((t) => t.ativo)) c.tipos = atual.tipos;
   c.local = limpa(b.local, 200) || PADRAO.local;
+  { const d = String(b.suporteWhats || '').replace(/\D/g, ''); c.suporteWhats = d.length >= 10 && d.length <= 13 ? (d.length <= 11 ? '55' + d : d) : (atual.suporteWhats || PADRAO.suporteWhats); }
   c.linkVideo = /^https:\/\/\S+$/.test(limpa(b.linkVideo, 300)) ? limpa(b.linkVideo, 300) : '';
   c.lembretes = { confirmacao: !!(b.lembretes && b.lembretes.confirmacao), vespera: !!(b.lembretes && b.lembretes.vespera), umaHora: !!(b.lembretes && b.lembretes.umaHora), naoAtendeu: !(b.lembretes && b.lembretes.naoAtendeu === false) };
   c.confirmarEmail = !!b.confirmarEmail;
@@ -649,6 +651,23 @@ function textoHorarios(dias, passo) {
   return dias.map((d) => '• ' + d.rotulo.replace(/\/\d{4}$/, '').replace(/^./, (x) => x.toUpperCase()) + ': ' + faixasTexto(livresDoDia(d), passo)).join('\n');
 }
 
+
+// cliente já tem atendimento ativo NESTE dia (mesmo WhatsApp ou mesmo e-mail)?
+function jaTemNoDia(reservas, data, dados) {
+  const fone = String(dados.whatsapp || '').replace(/\D/g, '').slice(-11);
+  const email = String(dados.email || '').trim().toLowerCase();
+  return reservas.find((x) => x.data === data &&
+    (x.status === 'aguardando' || (x.status === 'pendente' && (x.expiraEm || 0) > Date.now())) &&
+    ((fone.length >= 10 && String(x.whatsapp || '').replace(/\D/g, '').slice(-11) === fone) ||
+     (EMAIL_RE.test(email) && String(x.email || '').trim().toLowerCase() === email)));
+}
+function linkSuporte(c, r) {
+  const d = String(c.suporteWhats || PADRAO.suporteWhats).replace(/\D/g, '');
+  if (d.length < 12) return '';
+  const txt = 'Olá! Tenho um atendimento de implantação marcado ' + (r ? comArtigo(dataBonita(r.data)) + ' às ' + r.hora + ' (código ' + r.id + ')' : '') + ' e quero remarcar.';
+  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(txt);
+}
+
 function acaoDe(req) {
   return String((req.query && req.query.acao) || new URL(req.url, 'http://x').searchParams.get('acao') || '');
 }
@@ -688,6 +707,14 @@ module.exports = async function handler(req, res) {
       const n = await redis(['INCR', K.ip(ip)]); if (n === 1) await redis(['EXPIRE', K.ip(ip), '3700']);
       if (n > 6) return res.status(429).json({ erro: 'Muitas tentativas. Tente de novo mais tarde.' });
       if (!DATA_RE.test(data) || !HORA_RE.test(hora)) return res.status(400).json({ erro: 'Escolha um dia e horário da lista.' });
+      // um atendimento por dia: mesmo WhatsApp ou e-mail já marcado nesse dia -> avisa e oferece o suporte para remarcar
+      const ja = jaTemNoDia(await todasReservas(), data, dados);
+      if (ja) {
+        return res.status(409).json({
+          erro: 'Você já tem um atendimento marcado ' + comArtigo(dataBonita(ja.data)) + ' às ' + ja.hora + ' (horário de Brasília). Só é possível um agendamento por dia. Se quiser mudar o horário, fale com o suporte da WhatsMenu para remarcar.',
+          jaAgendado: { data: ja.data, hora: ja.hora, rotulo: dataBonita(ja.data) }, suporte: linkSuporte(c, ja),
+        });
+      }
       const cfgEfetiva = Object.assign({}, c, { confirmarEmail: c.confirmarEmail && emailConfigurado() });
       let r;
       try { r = await criarReserva({ c: cfgEfetiva, data, hora, tipoId: limpa(b.tipo, 30), dados, origem: 'cliente' }); }
