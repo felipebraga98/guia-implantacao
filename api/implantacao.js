@@ -592,6 +592,42 @@ module.exports = async function handler(req, res) {
       return res.status(405).json({ erro: 'Método não permitido.' });
     }
 
+    // ---------- alarmes pessoais "chamar o cliente": cada usuário só vê e só é avisado dos próprios ----------
+    if (acao === 'alarmes') {
+      const chave = 'impl:alarmes:' + eu.usuario;
+      const lerTodos = async () => {
+        const arr = (await redis(['HGETALL', chave])) || []; const out = [];
+        for (let i = 0; i < arr.length; i += 2) { try { out.push(JSON.parse(arr[i + 1])); } catch (e) {} }
+        return out.sort((a, b) => a.quando - b.quando);
+      };
+      if (req.method === 'GET') return res.status(200).json({ alarmes: await lerTodos(), agora: Date.now() });
+      if (req.method === 'POST') {
+        const lista = limpa(body.lista, 20), cat = limpa(body.cat, 40), clienteId = limpa(body.clienteId, 40);
+        const quando = Number(body.quando);
+        if (!clienteId || !lista) return res.status(400).json({ erro: 'Cliente inválido.' });
+        if (!Number.isFinite(quando) || quando < Date.now() - 60e3 || quando > Date.now() + 366 * 86400e3) return res.status(400).json({ erro: 'Escolha um dia e horário no futuro.' });
+        const id = (lista + '-' + (cat || '') + '-' + clienteId).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 100);
+        const al = { id, lista, cat, clienteId, email: limpa(body.email, 200), telefone: limpa(body.telefone, 40), aba: limpa(body.aba, 60),
+          nota: limpa(body.nota, 300), quando, criadoEm: agora() };
+        await redis(['HSET', chave, id, JSON.stringify(al)]);
+        return res.status(200).json({ alarme: al, alarmes: await lerTodos() });
+      }
+      if (req.method === 'PATCH') {
+        const id = limpa(body.id, 100), raw = await redis(['HGET', chave, id]);
+        if (!raw) return res.status(404).json({ erro: 'Alarme não encontrado.' });
+        const al = JSON.parse(raw); const quando = Number(body.quando);
+        if (!Number.isFinite(quando)) return res.status(400).json({ erro: 'Horário inválido.' });
+        al.quando = quando; al.adiadoEm = agora();
+        await redis(['HSET', chave, id, JSON.stringify(al)]);
+        return res.status(200).json({ alarme: al, alarmes: await lerTodos() });
+      }
+      if (req.method === 'DELETE') {
+        await redis(['HDEL', chave, limpa(body.id, 100)]);
+        return res.status(200).json({ alarmes: await lerTodos() });
+      }
+      return res.status(405).json({ erro: 'Método não permitido.' });
+    }
+
     if (acao === 'sair' && req.method === 'POST') {
       await redis(['DEL', K.sessao(eu.token)]);
       return res.status(200).json({ ok: true });
