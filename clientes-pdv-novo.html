@@ -119,6 +119,14 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
 #d-cat .opcoes{border:0;padding:22px;background:#fff}
 #cat-lista .linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 #cat-lista .linha button{border:0;background:transparent;color:#b42318;font-weight:700;cursor:pointer}
+button.alm{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:700 .8rem var(--f-body);cursor:pointer;margin-right:6px;white-space:nowrap}
+button.alm.tem{background:#fff5d6;border-color:#e8c25a;color:#6b4a00}
+button.alm.venc{background:#ffe1dc;border-color:#e88a7a;color:#8a1c0a}
+#d-al{border:0;border-radius:16px;padding:0;width:min(440px,calc(100vw - 32px));box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#d-al::backdrop{background:rgba(6,30,16,.55)}
+#d-al .opcoes{border:0;padding:22px;background:#fff;display:grid;gap:10px}
+#d-al input,#d-al textarea{font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;width:100%;box-sizing:border-box}
+#d-al .rap{display:flex;gap:6px;flex-wrap:wrap}#d-al .rap button{border:1.5px solid var(--line);background:var(--green-soft);border-radius:999px;padding:5px 11px;font:700 .82rem var(--f-body);cursor:pointer}
 </style>
 <link rel="stylesheet" href="glass.css">
 </head>
@@ -195,6 +203,19 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
     </div>
 </dialog>
 
+<dialog id="d-al" aria-label="Alarme para chamar o cliente">
+  <div class="opcoes">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">⏰ Alarme para chamar o cliente</h3><button type="button" class="op-x" id="al-x" aria-label="Fechar">✕</button></div>
+    <p style="margin:0;color:var(--muted);font-size:.88rem" id="al-quem"></p>
+    <div class="rap"><button type="button" data-min="30">Em 30 min</button><button type="button" data-min="60">Em 1 hora</button><button type="button" data-min="180">Em 3 horas</button><button type="button" data-amanha="9">Amanhã 9h</button></div>
+    <label style="font-weight:700;font-size:.88rem">Dia e horário<input type="datetime-local" id="al-quando"></label>
+    <label style="font-weight:700;font-size:.88rem">Lembrete (opcional)<textarea id="al-nota" rows="2" maxlength="300" placeholder="Ex.: confirmar se configurou a impressora"></textarea></label>
+    <p style="margin:0;color:var(--muted);font-size:.8rem">Só você recebe esse aviso, em qualquer página do guia, enquanto estiver logado. Ele toca de novo a cada 2 minutos até você marcar Feito ou adiar.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="al-salvar">Salvar alarme</button><button class="btn" type="button" id="al-remover" style="background:#fff;color:#b42318;border:1.5px solid #f3c7c0" hidden>Remover alarme</button></div>
+    <p class="msg" id="al-msg" role="status"></p>
+  </div>
+</dialog>
+
 <dialog id="d-cat" aria-label="Categorias de integração">
   <div class="opcoes">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3>Abas</h3><button type="button" class="op-x" id="fechar-cat" aria-label="Fechar">✕</button></div>
@@ -221,6 +242,19 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   function tok(){try{return localStorage.getItem('impl-token')||'';}catch(e){return '';}}
   function catAtual(){return cats.filter(function(c){return c.id===cat;})[0];}
   function listaAtual(){if(aba==='integ'){if(!dados.integ[cat])dados.integ[cat]=[];return dados.integ[cat];}return dados[aba];}
+  // ===== alarmes pessoais "chamar o cliente" =====
+  var meusAlarmes={},alCli=null;
+  function alId(x){return (aba+'-'+(aba==='integ'?cat:'')+'-'+x.id).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,100);}
+  function fmtAl(ms){var d=new Date(ms);return d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+  function btAlarme(x){if(!tok())return '';var a=meusAlarmes[alId(x)];if(!a)return '<button type="button" class="alm" data-alarme="'+esc(x.id)+'" title="Criar alarme para chamar este cliente">⏰ Alarme</button>';
+    return '<button type="button" class="alm '+(a.quando<=Date.now()?'venc':'tem')+'" data-alarme="'+esc(x.id)+'" title="Alarme: '+esc(fmtAl(a.quando))+'">⏰ '+esc(fmtAl(a.quando))+'</button>';}
+  function guardaAlarmes(l){meusAlarmes={};(l||[]).forEach(function(a){meusAlarmes[a.id]=a;});}
+  async function alApi(method,body){var r=await fetch('/api/implantacao?acao=alarmes',{method:method,headers:{Authorization:'Bearer '+tok(),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});var j=await r.json().catch(function(){return{};});if(!r.ok)throw new Error(j.erro||'Não foi possível salvar o alarme.');guardaAlarmes(j.alarmes);return j;}
+  window.addEventListener('wm-alarmes',function(e){guardaAlarmes(e.detail);if(!$('d-al').open)render(false);});
+  function paraInput(ms){var d=new Date(ms-new Date().getTimezoneOffset()*60e3);return d.toISOString().slice(0,16);}
+  function abreAlarme(id){var x=listaAtual().filter(function(c){return c.id===id;})[0];if(!x)return;alCli=x;var a=meusAlarmes[alId(x)];
+    $('al-quem').textContent=[x.email,x.telefone,nomeAba()].filter(Boolean).join(' · ');$('al-quando').value=paraInput(a?a.quando:Date.now()+60*60e3);$('al-nota').value=a?a.nota||'':'';
+    $('al-remover').hidden=!a;$('al-msg').textContent='';$('d-al').showModal();}
   function nomeAba(){return aba==='integ'?(catAtual()?catAtual().nome:'Integrações'):ABAS[aba].nome;}
   try{senha=sessionStorage.getItem('pdv-senha')||'';localStorage.removeItem('pdv-nome');}catch(e){}
   function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -310,7 +344,7 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
       '<td><textarea id="o-'+id+'" rows="1" aria-label="Observações">'+esc(x.obs||'')+'</textarea><span class="saved" id="v-'+id+'"></span></td>'+
       '<td class="who">'+esc(x.por||'—')+'</td>'+
       '<td class="mono">'+esc(dt(x.criadoEm))+'</td>'+
-      '<td><button type="button" class="del" data-del="'+id+'">Excluir</button></td></tr>';}).join('');
+      '<td style="white-space:nowrap">'+btAlarme(x)+'<button type="button" class="del" data-del="'+id+'">Excluir</button></td></tr>';}).join('');
   }
 
   function acha(id){return (listaAtual()||[]).findIndex(function(x){return x.id===id;});}
@@ -346,6 +380,7 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
   });
   document.addEventListener('focusout',function(e){if(e.target.matches&&e.target.matches('#tb textarea'))setTimeout(function(){if(!editando())render();},0);});
   document.addEventListener('click',async function(e){
+    var ba=e.target.closest('[data-alarme]');if(ba){abreAlarme(ba.dataset.alarme);return;}
     var rc=e.target.closest('[data-rencat]');
     if(rc){var inp=document.querySelector('[data-nomecat="'+rc.dataset.rencat+'"]');var nn=inp?inp.value.trim():'';if(nn.length<2){$('cat-msg').textContent='Escreva o novo nome.';$('cat-msg').className='msg err';return;}
       try{var jr=await api('PATCH',{id:rc.dataset.rencat,nome:nn},'integ','categoria');cats=jr.categorias||[];render(true);$('cat-msg').textContent='Nome atualizado para "'+nn+'".';$('cat-msg').className='msg ok';}catch(err){if(err.message!=='senha'){$('cat-msg').textContent=err.message;$('cat-msg').className='msg err';}}
@@ -383,6 +418,15 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
     catch(err){if(err.message!=='senha'){$('cat-msg').textContent=err.message;$('cat-msg').className='msg err';}}
   });
   $('fechar-cat').addEventListener('click',function(){$('d-cat').close();});
+  $('al-x').addEventListener('click',function(){$('d-al').close();});
+  $('d-al').addEventListener('click',function(e){if(e.target===this){this.close();return;}var b=e.target.closest('[data-min],[data-amanha]');if(!b)return;
+    var ms=b.dataset.min?Date.now()+(+b.dataset.min)*60e3:(function(){var d=new Date();d.setDate(d.getDate()+1);d.setHours(+b.dataset.amanha,0,0,0);return d.getTime();})();$('al-quando').value=paraInput(ms);});
+  $('al-salvar').addEventListener('click',async function(){if(!alCli)return;var v=$('al-quando').value;var ms=v?new Date(v).getTime():NaN;
+    if(!(ms>Date.now()-60e3)){$('al-msg').textContent='Escolha um dia e horário no futuro.';$('al-msg').className='msg err';return;}
+    try{await alApi('POST',{lista:aba,cat:aba==='integ'?cat:'',clienteId:alCli.id,email:alCli.email||'',telefone:alCli.telefone||'',aba:nomeAba(),nota:$('al-nota').value.trim(),quando:ms});$('d-al').close();render(false);msg('⏰ Alarme criado para '+fmtAl(ms)+'.',true);}
+    catch(err){$('al-msg').textContent=err.message;$('al-msg').className='msg err';}});
+  $('al-remover').addEventListener('click',async function(){if(!alCli)return;try{await alApi('DELETE',{id:alId(alCli)});$('d-al').close();render(false);msg('Alarme removido.',true);}catch(err){$('al-msg').textContent=err.message;$('al-msg').className='msg err';}});
+  (async function(){try{if(tok()){await alApi('GET');render(false);}}catch(e){}})();
   $('d-cat').addEventListener('click',function(e){if(e.target===this)this.close();});
   (async function(){try{if(!tok())return;var r=await fetch('/api/implantacao?acao=eu',{headers:{Authorization:'Bearer '+tok()},cache:'no-store'});if(r.ok){var j=await r.json();souAdmin=!!j.admin;render(true);}}catch(e){}})();
   $('abrir-op').addEventListener('click',function(){$('op-msg').textContent='';$('d-op').showModal();$('op-nome').focus();});

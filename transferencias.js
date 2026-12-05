@@ -12,7 +12,7 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '#wm-tr{position:fixed;right:16px;top:16px;z-index:2147481000;display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 32px))}' +
+    '#wm-tr{position:fixed;right:16px;top:62px;z-index:2147481000;display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 32px))}' +
     '#wm-tr .tr{background:#0f3b22;color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 12px 32px rgba(0,0,0,.3);border-left:6px solid #ffd23f;font:14px/1.45 "Figtree","Segoe UI",system-ui,sans-serif;animation:wmtr .35s ease}' +
     '#wm-tr .tr b{display:block;font-size:.95rem;margin-bottom:2px}' +
     '#wm-tr .tr .dt{opacity:.85;font-size:.82rem}' +
@@ -24,6 +24,12 @@
     '#wm-tr .fc p{margin:0 0 4px}#wm-tr .fc p:last-child{margin:0}#wm-tr .fc .tg{display:inline-block;font-weight:700;font-size:.72rem;padding:1px 8px;border-radius:999px;background:#ffd23f;color:#14251b;margin-right:4px}' +
     '#wm-tr .fc .tg.cz{background:rgba(255,255,255,.25);color:#fff}#wm-tr .fc .tg.vm{background:#ffb4a8;color:#4a0d05}' +
     '#wm-tr .fc a.lk{background:none;color:#ffd23f;padding:0;border-radius:0;text-decoration:underline;font:700 .8rem "Figtree","Segoe UI",system-ui,sans-serif}' +
+    '#wm-eu{position:fixed;right:16px;top:14px;z-index:2147480000;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);color:#14251b;border:1px solid rgba(15,59,34,.15);border-radius:999px;padding:6px 8px 6px 12px;font:700 13px/1 "Figtree","Segoe UI",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.12)}' +
+    '#wm-eu .adm{font-size:10px;background:#0f3b22;color:#ffd23f;border-radius:999px;padding:3px 7px}' +
+    '#wm-eu button{font:700 12px "Figtree","Segoe UI",system-ui,sans-serif;border:0;background:#eef2ef;color:#14251b;border-radius:999px;padding:5px 10px;cursor:pointer}' +
+    '#wm-tr .tr.al{background:#5a3b00;border-left-color:#ffd23f}' +
+    '@media (max-width:600px){#wm-eu{top:auto;bottom:12px;right:12px}#wm-tr{top:16px}}' +
+    '@media print{#wm-eu,#wm-tr{display:none}}' +
     '@keyframes wmtr{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}' +
     '@media (prefers-reduced-motion:reduce){#wm-tr .tr{animation:none}}';
   document.head.appendChild(css);
@@ -103,6 +109,57 @@
       desde = Math.max(desde, (j.agora || Date.now()) - 10 * 60e3); ls('wm-tr-desde', String(desde));
     } catch (e) {}
   }
-  function inicia() { busca(); setInterval(function () { if (!document.hidden || souLider()) busca(); }, INTERVALO); }
+  // ===== usuário logado (aparece em todas as páginas) =====
+  async function mostraEu() {
+    if (!token() || document.getElementById('wm-eu')) return;
+    try {
+      var r = await fetch('/api/implantacao?acao=eu', { headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' });
+      if (!r.ok) return; var eu = await r.json(); if (!eu || !(eu.nome || eu.usuario)) return;
+      var b = document.createElement('div'); b.id = 'wm-eu'; b.setAttribute('aria-label', 'Usuário logado');
+      b.innerHTML = '<span>👤 ' + esc(eu.nome || eu.usuario) + '</span>' + (eu.admin ? '<span class="adm">ADM</span>' : '') + '<button type="button" title="Sair do guia">Sair</button>';
+      b.querySelector('button').onclick = async function () {
+        try { await fetch('/api/implantacao?acao=sair', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } }); } catch (e) {}
+        ls('impl-token', null); location.href = 'index.html';
+      };
+      document.body.appendChild(b);
+    } catch (e) {}
+  }
+
+  // ===== alarmes "chamar o cliente": cada pessoa só é avisada dos alarmes que ela mesma criou =====
+  var alAtivos = {}, alUltimoBip = 0;
+  function waLink(t) { var d = String(t || '').replace(/\D/g, ''); if (d.length >= 10 && d.length <= 11) d = '55' + d; return d.length >= 12 ? 'https://wa.me/' + d : ''; }
+  async function alApi(method, body) {
+    var r = await fetch('/api/implantacao?acao=alarmes', { method: method, headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+    if (!r.ok) throw new Error('alarme'); var j = await r.json(); try { window.dispatchEvent(new CustomEvent('wm-alarmes', { detail: j.alarmes || [] })); } catch (e) {} return j;
+  }
+  function mostraAlarme(a) {
+    if (alAtivos[a.id]) return; alAtivos[a.id] = true;
+    var d = document.createElement('div'); d.className = 'tr al'; d.dataset.al = a.id;
+    var wa = waLink(a.telefone);
+    d.innerHTML = '<b>⏰ Hora de chamar o cliente</b><div class="dt">' + esc([a.email, a.telefone, a.aba].filter(Boolean).join(' · ')) + '</div>' + (a.nota ? '<div class="dt" style="margin-top:4px">📝 ' + esc(a.nota) + '</div>' : '') +
+      '<div class="ac">' + (wa ? '<a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '<button type="button" data-x="adiar">Adiar 15 min</button><button type="button" data-x="feito">Feito ✓</button></div>';
+    d.addEventListener('click', async function (e) {
+      var b = e.target.closest('[data-x]'); if (!b) return;
+      try { if (b.dataset.x === 'adiar') await alApi('PATCH', { id: a.id, quando: Date.now() + 15 * 60e3 }); else await alApi('DELETE', { id: a.id }); } catch (x) {}
+      delete alAtivos[a.id]; d.remove();
+    });
+    caixa().prepend(d);
+  }
+  async function buscaAlarmes() {
+    if (parado || !token()) return;
+    try {
+      var j = await alApi('GET'); var agora = j.agora || Date.now(), vencidos = 0;
+      (j.alarmes || []).forEach(function (a) { if (a.quando <= agora) { vencidos++; mostraAlarme(a); } });
+      // some de outras abas: tira cartões de alarmes que já não estão vencidos (feito ou adiado em outra aba)
+      document.querySelectorAll('#wm-tr .tr.al').forEach(function (d) { var a = (j.alarmes || []).filter(function (x) { return x.id === d.dataset.al; })[0]; if (!a || a.quando > agora) { delete alAtivos[d.dataset.al]; d.remove(); } });
+      // fica alertando: toca de novo a cada 2 minutos enquanto tiver cliente para chamar
+      if (vencidos && souLider() && Date.now() - alUltimoBip > 110000) {
+        alUltimoBip = Date.now(); bip();
+        try { if ('Notification' in window && Notification.permission === 'granted') new Notification('⏰ Chamar ' + vencidos + ' cliente(s)', { body: 'Abra o guia para ver quem chamar.', tag: 'wm-alarme' }); } catch (x) {}
+      }
+    } catch (e) {}
+  }
+
+  function inicia() { mostraEu(); buscaAlarmes(); setInterval(function () { if (!document.hidden || souLider()) buscaAlarmes(); }, 30000); busca(); setInterval(function () { if (!document.hidden || souLider()) busca(); }, INTERVALO); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicia); else inicia();
 })();
