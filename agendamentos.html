@@ -623,7 +623,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     var r=await fetch(API+'?acao='+acao+(q||''),{method:method,headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},body:body?JSON.stringify(body):undefined,cache:'no-store'});
     var j=await r.json().catch(function(){return {}});
     if(r.status===401){guarda('');mostraLogin();throw new Error('login');}
-    if(!r.ok)throw new Error(j.erro||('Erro '+r.status));
+    if(!r.ok){var er=new Error(j.erro||('Erro '+r.status));er.dados=j;throw er;}
     return j;
   }
   function mostraLogin(){$('auth').hidden=false;$('app').hidden=true;$('me').hidden=true;}
@@ -738,7 +738,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
       vis.forEach(function(d){
         var evs=(porDia[d]||[]).filter(function(r){return r.hora===hr;});
         var aberto=horariosDoDia(d).indexOf(hr)>=0, blq=aberto&&bloqueado(d,hr), passou=Date.parse(d+'T'+hr+':00-03:00')<Date.now();
-        var vg=aberto&&!blq?vagasDe(d,hr):0,pers=aberto&&!blq&&vagasPersonalizada(d,hr),ocup=evs.filter(function(r){return r.status!=='cancelado';}).length;
+        var vg=aberto&&!blq?vagasDe(d,hr):0,pers=aberto&&!blq&&vagasPersonalizada(d,hr)&&vg!==(config.vagas||1)?vagasPersonalizada(d,hr):'',ocup=evs.filter(function(r){return r.status!=='cancelado';}).length;
         var cls='cel'+(!aberto?' fora':blq?' bloq':(!passou&&!evs.length?' livre':''))+(passou?' passou':'')+(aberto&&!passou&&evs.length&&!blq?' temev':'')+(pers&&ocup>=vg?' cheio':'');
         var clicavel=aberto&&!passou;
         h+='<div class="'+cls+'" data-d="'+d+'" data-h="'+hr+'"'+(clicavel?' tabindex="0" role="button" aria-label="'+(blq?'Horário bloqueado':'Horário livre')+', '+DSL[dow(d)]+' '+br(d)+' às '+hr+'"':'')+'>'+(pers?'<span class="vg" title="Vagas definidas '+(pers==='dia'?'só para este dia':'para toda '+DSL[dow(d)].toLowerCase())+'">👥 '+(evs.length?ocup+'/':'')+vg+' vaga'+(vg===1?'':'s')+'</span>':'')+evs.map(function(r){
@@ -975,7 +975,15 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     $('dn-ok').disabled=true;
     try{var j=await api('POST','novo',{forcar:forc,tipo:$('dn-tipo').value,data:forc?$('dn-f-data').value:$('dn-dia').value,hora:forc?$('dn-f-hora').value:novoHora,nome:$('dn-nome').value,dispositivo:$('dn-disp').value,whatsapp:$('dn-wa').value,email:$('dn-email').value,consultor:$('dn-cons').value,notas:$('dn-notas').value,avisar:$('dn-avisar').checked});
       atualiza(j.reserva);$('d-novo').close();toast('Agendado para '+cap(j.reserva.rotulo)+' às '+j.reserva.hora+(j.emailEnviado?'. E-mail enviado ao cliente.':'.'));}
-    catch(err){if(err.message!=='login')$('dn-msg').textContent=err.message;}
+    catch(err){if(err.message==='login')return;
+      var ja=err.dados&&err.dados.jaAgendado;
+      if(ja){atualiza(ja);
+        $('dn-msg').innerHTML='<div style="background:#fff5d6;border:1.5px solid #e8c25a;border-radius:12px;padding:10px 12px;color:#4a3300;text-align:left">'+
+          '<b>⚠️ Essa cliente já tem agendamento nessa semana</b><br>'+esc(cap(ja.rotulo||ja.data))+' às '+esc(ja.hora)+' · '+esc(ja.nome||'')+(ja.consultorNome?' · '+esc(ja.consultorNome):'')+
+          '<br><span style="font-size:.85rem">Para agendar de novo, cancele esse agendamento primeiro (com o motivo). Só "Não atendeu / precisa reagendar" pode agendar direto.</span>'+
+          '<div style="margin-top:8px"><button type="button" class="btn sm" id="dn-abre-ja">Abrir esse agendamento</button></div></div>';
+        $('dn-abre-ja').onclick=function(){abreDet(ja.id);};
+      }else $('dn-msg').textContent=err.message;}
     finally{$('dn-ok').disabled=false;}
   });
   function mascara(el){el.addEventListener('input',function(){var v=this.value.replace(/\D/g,'').slice(0,11);this.value=v.length>6?'('+v.slice(0,2)+') '+v.slice(2,v.length-4)+'-'+v.slice(-4):v.length>2?'('+v.slice(0,2)+') '+v.slice(2):v;});}
