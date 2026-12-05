@@ -17,8 +17,26 @@ const K = {
   caixa: (s, p) => 'chamada:' + s + ':caixa:' + p,
 };
 
-function ice() {
-  const lista = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+// TURN: retransmite o áudio/vídeo quando a conexão direta entre os dois navegadores não passa
+// (4G, internet com CGNAT, redes de empresa). Sem TURN, nesses casos os dois entram e ninguém se escuta.
+// Opção 1 (recomendada): Cloudflare Realtime TURN -> CF_TURN_KEY_ID e CF_TURN_TOKEN na Vercel (1.000 GB/mês grátis).
+// Opção 2: qualquer servidor TURN -> TURN_URL (vírgulas), TURN_USUARIO, TURN_SENHA.
+let cacheCf = { ate: 0, lista: null };
+async function ice() {
+  const lista = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
+  if (process.env.CF_TURN_KEY_ID && process.env.CF_TURN_TOKEN) {
+    try {
+      if (!cacheCf.lista || Date.now() > cacheCf.ate) {
+        const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + process.env.CF_TURN_KEY_ID + '/credentials/generate-ice-servers', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + process.env.CF_TURN_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }),
+        });
+        const j = await r.json();
+        const servs = Array.isArray(j.iceServers) ? j.iceServers : (j.iceServers ? [j.iceServers] : []);
+        if (r.ok && servs.length) cacheCf = { ate: Date.now() + 12 * 3600e3, lista: servs };
+      }
+      if (cacheCf.lista) lista.push(...cacheCf.lista);
+    } catch (e) {}
+  }
   if (process.env.TURN_URL) {
     lista.push({ urls: process.env.TURN_URL.split(',').map((u) => u.trim()), username: process.env.TURN_USUARIO || '', credential: process.env.TURN_SENHA || '' });
   }
@@ -53,7 +71,7 @@ module.exports = async function handler(req, res) {
     const info = JSON.parse(infoRaw);
 
     if (acao === 'info') {
-      return res.status(200).json({ ok: true, cliente: info.nome || '', ice: ice() });
+      return res.status(200).json({ ok: true, cliente: info.nome || '', ice: await ice(), temTurn: !!((process.env.CF_TURN_KEY_ID && process.env.CF_TURN_TOKEN) || process.env.TURN_URL) });
     }
 
     const peer = limpa(q(req, 'peer') || b.peer, 24);
