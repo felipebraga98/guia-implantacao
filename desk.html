@@ -98,6 +98,9 @@ td{padding:8px 10px;border-top:1px solid var(--line);font-variant-numeric:tabula
 .teclado-cel{position:absolute;left:0;right:0;bottom:0;background:var(--dark2);padding:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:56}
 .teclado-cel input{flex:1;min-width:120px;background:var(--dark3);color:#fff;border-color:#2c4a39}
 @media (max-width:720px){.auth form,.con form{grid-template-columns:1fr}.stat{display:none}}
+
+/* o usuário logado agora aparece no canto (transferencias.js): esconde o nome/Sair antigo da página */
+.me #me-nome,.me #sair,#me{display:none!important}
 </style>
 <link rel="stylesheet" href="glass.css">
 </head>
