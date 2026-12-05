@@ -667,11 +667,18 @@ function textoHorarios(dias, passo) {
 }
 
 
-// cliente já tem atendimento ativo NESTE dia (mesmo WhatsApp ou mesmo e-mail)?
+// cliente já tem atendimento ATIVO (aguardando / em atendimento / reservando) NA MESMA SEMANA (segunda a domingo)?
+// "Não atendeu / precisa reagendar" não conta: esse pode agendar de novo direto.
+function semanaDe(data) {
+  const d = new Date(data + 'T12:00:00Z'); const dow = (d.getUTCDay() + 6) % 7; // 0 = segunda
+  const ini = new Date(d.getTime() - dow * 86400e3), fim = new Date(ini.getTime() + 6 * 86400e3);
+  return [ini.toISOString().slice(0, 10), fim.toISOString().slice(0, 10)];
+}
 function jaTemNoDia(reservas, data, dados) {
   const fone = String(dados.whatsapp || '').replace(/\D/g, '').slice(-11);
   const email = String(dados.email || '').trim().toLowerCase();
-  return reservas.find((x) => x.data === data &&
+  const [ini, fim] = semanaDe(data);
+  return reservas.find((x) => x.data >= ini && x.data <= fim &&
     (x.status === 'aguardando' || (x.status === 'pendente' && (x.expiraEm || 0) > Date.now())) &&
     ((fone.length >= 10 && String(x.whatsapp || '').replace(/\D/g, '').slice(-11) === fone) ||
      (EMAIL_RE.test(email) && String(x.email || '').trim().toLowerCase() === email)));
@@ -726,7 +733,7 @@ module.exports = async function handler(req, res) {
       const ja = jaTemNoDia(await todasReservas(), data, dados);
       if (ja) {
         return res.status(409).json({
-          erro: 'Você já tem um atendimento marcado ' + comArtigo(dataBonita(ja.data)) + ' às ' + ja.hora + ' (horário de Brasília). Só é possível um agendamento por dia. Se quiser mudar o horário, fale com o suporte da WhatsMenu para remarcar.',
+          erro: 'Você já tem um atendimento marcado ' + comArtigo(dataBonita(ja.data)) + ' às ' + ja.hora + ' (horário de Brasília). Só é possível um agendamento por semana. Se quiser mudar o horário, fale com o suporte da WhatsMenu para remarcar.',
           jaAgendado: { data: ja.data, hora: ja.hora, rotulo: dataBonita(ja.data) }, suporte: linkSuporte(c, ja),
         });
       }
@@ -1145,6 +1152,12 @@ module.exports = async function handler(req, res) {
       if (!dados.loja) dados.loja = '—';
       if (dados.whatsapp.replace(/\D/g, '').length < 10) return res.status(400).json({ erro: 'Informe o WhatsApp com DDD.' });
       if (dados.email && !EMAIL_RE.test(dados.email)) return res.status(400).json({ erro: 'E-mail inválido.' });
+      // mesma cliente com agendamento ativo nessa semana: tem que cancelar o anterior antes (não atendeu pode agendar direto)
+      const ja = jaTemNoDia(await todasReservas(), data, dados);
+      if (ja) {
+        const st = ja.status === 'pendente' ? 'reservando (esperando confirmação)' : ja.emAtendimento ? 'em atendimento com ' + ja.emAtendimento.por : 'aguardando';
+        return res.status(409).json({ erro: 'Essa cliente já tem um agendamento nessa semana: ' + dataBonita(ja.data) + ' às ' + ja.hora + ' (' + st + '). Cancele esse agendamento primeiro para fazer um novo.', jaAgendado: paraEquipe(ja, c) });
+      }
       const consultor = b.consultor ? (await usuariosEquipe()).find((u) => u.usuario === limpa(b.consultor, 30)) : null;
       let r;
       try { r = await criarReserva({ c, data, hora, tipoId: limpa(b.tipo, 30), dados, origem: 'equipe', eu, notas: limpa(b.notas, 4000), consultor, ignorarAntecedencia: true, modo: b.forcar ? 'forcar' : 'equipe' }); }
