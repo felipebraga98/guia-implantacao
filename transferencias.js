@@ -4,7 +4,7 @@
    Só funciona para quem está logado. O cartão some quando alguém da mesma máquina clica em OK. */
 (function () {
   if (window.__wmTransf) return; window.__wmTransf = true;
-  var API = '/api/agendamento', INTERVALO = 20000;
+  var API = '/api/agendamento', INTERVALO = 30000;
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function token() { return ls('impl-token') || ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -160,6 +160,6 @@
     } catch (e) {}
   }
 
-  function inicia() { mostraEu(); buscaAlarmes(); setInterval(function () { if (!document.hidden || souLider()) buscaAlarmes(); }, 30000); busca(); setInterval(function () { if (!document.hidden || souLider()) busca(); }, INTERVALO); }
+  function inicia() { mostraEu(); buscaAlarmes(); setInterval(function () { if (!document.hidden || souLider()) buscaAlarmes(); }, 60000); busca(); setInterval(function () { if (!document.hidden || souLider()) busca(); }, INTERVALO); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicia); else inicia();
 })();

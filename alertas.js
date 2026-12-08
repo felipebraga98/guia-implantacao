@@ -11,7 +11,7 @@
   window.__alertasWM = true;
 
   var API = '/api/agendamento';
-  var INTERVALO = 15000;
+  var INTERVALO = 30000;
   var tabId = Math.random().toString(36).slice(2);
   var alarmes = [], parando = {}, notifs = {}, somAtivo = false, ctx = null, tituloOriginal = document.title, piscaTimer = null, somTimer = null, notifTimer = null;
 
@@ -288,10 +288,20 @@
     if (slot) { a.classList.add('no-menu'); slot.appendChild(a); }
   }
 
+  // Só uma aba (a "líder") consulta quando está em segundo plano; as abas visíveis consultam sempre.
+  var abaId = Math.random().toString(36).slice(2);
+  function liderAlertas() {
+    try {
+      var agora = Date.now(), l = JSON.parse(localStorage.getItem('wm-al-lider') || 'null');
+      if (!l || l.id === abaId || agora - l.t > 70000) { localStorage.setItem('wm-al-lider', JSON.stringify({ id: abaId, t: agora })); return true; }
+      return false;
+    } catch (e) { return true; }
+  }
+
   function inicia() {
     botaoLogin();
     consulta();
-    setInterval(consulta, INTERVALO);
+    setInterval(function () { if (!document.hidden || liderAlertas()) consulta(); }, INTERVALO);
     somTimer = setInterval(cicloSom, 4000);       // sirene a cada 4 segundos
     notifTimer = setInterval(cicloNotif, 60000);  // notificação do Windows reaparece a cada minuto
     piscaTimer = setInterval(piscaTitulo, 1000);

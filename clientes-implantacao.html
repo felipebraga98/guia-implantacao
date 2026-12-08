@@ -220,7 +220,8 @@ dialog .para{color:var(--green-deep);font-weight:600}
     <section class="card">
       <div class="bar">
         <h2 id="lista-t">Clientes</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="sync-agora" hidden title="Busca agora os clientes novos no Relatório de ativação do WhatsMenu">🔄 Buscar no relatório</button><button class="btn" type="button" id="imp-abrir" hidden>📥 Importar lista</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="sync-agora" hidden title="Busca agora os clientes novos no Relatório de ativação do WhatsMenu">🔄 Buscar no relatório</button><button class="btn" type="button" id="imp-abrir" hidden>📥 Importar lista</button><button class="btn" type="button" id="mes-abrir" hidden title="Excluir ou mudar o status de todos os clientes de um mês">🗓️ Ações do mês</button>
+        <select id="f-mes" aria-label="Mês de entrada" style="border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;background:#fff"><option value="">Todos os meses</option></select>
         <input id="q" type="search" placeholder="Buscar e-mail, telefone ou anotação" aria-label="Buscar"></div>
       </div>
       <p class="hint" id="sync-info" hidden style="margin:0 0 8px"></p>
@@ -239,6 +240,25 @@ dialog .para{color:var(--green-deep);font-weight:600}
     </section>
   </div>
 </div>
+
+<style>#d-mes select{border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;background:#fff;color:inherit}</style>
+<dialog id="d-mes" style="max-width:560px">
+  <h3 style="margin-top:0">🗓️ Ações do mês</h3>
+  <span class="hint">Só administradores. Vale para os clientes da aba atual cuja <b>data de entrada</b> é do mês escolhido.</span>
+  <div style="display:grid;gap:12px;margin-top:14px">
+    <label class="hint" style="display:grid;gap:4px">Mês de entrada<select id="m-mes"></select></label>
+    <label class="hint" style="display:grid;gap:4px">Só os clientes com o status<select id="m-st"></select></label>
+    <fieldset style="border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px">
+      <legend class="hint" style="padding:0 6px">O que fazer</legend>
+      <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="m-op" value="status" checked> Mudar o status de todos para <select id="m-novo" style="flex:1;min-width:0"></select></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="m-op" value="excluir"> <span style="color:#b42318;font-weight:700">Excluir todos esses clientes</span></label>
+    </fieldset>
+    <div id="m-prev" class="hint" style="font-weight:600"></div>
+    <p class="msg" id="m-msg" role="status"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="m-ok">Aplicar</button><button class="btn" type="button" id="m-x" style="background:#eef2ef;color:#1b2b22">Fechar</button></div>
+    <span class="hint">Ao excluir, fica uma cópia de segurança por 90 dias (dá para recuperar pelo suporte técnico).</span>
+  </div>
+</dialog>
 
 <dialog id="d-st">
   <h3 style="margin-top:0">Nova questão</h3>
@@ -400,7 +420,7 @@ dialog .para{color:var(--green-deep);font-weight:600}
   // ---------- lista ----------
   async function carregar(){
     stCarregar();
-    try{var r=await api('GET','clientes');if(r.eu&&eu){eu.admin=!!r.eu.admin;}if(r.abas&&r.abas.length){ABAS=r.abas;if(ABAS.indexOf(aba)<0)aba=ABAS[0];}lista=ordena(r.clientes||[]);stFormulario();render();$('imp-abrir').hidden=!(eu&&eu.admin);$('sync-agora').hidden=!(eu&&eu.admin);if(eu&&eu.admin&&!syncLido){syncLido=true;mostraSync();}}
+    try{var r=await api('GET','clientes');if(r.eu&&eu){eu.admin=!!r.eu.admin;}if(r.abas&&r.abas.length){ABAS=r.abas;if(ABAS.indexOf(aba)<0)aba=ABAS[0];}lista=ordena(r.clientes||[]);stFormulario();render();$('imp-abrir').hidden=!(eu&&eu.admin);$('mes-abrir').hidden=!(eu&&eu.admin);$('sync-agora').hidden=!(eu&&eu.admin);if(eu&&eu.admin&&!syncLido){syncLido=true;mostraSync();}}
     catch(err){if(eu)$('tb').innerHTML='<tr><td colspan="7" class="empty">'+esc(err.message)+'</td></tr>';}
   }
 
@@ -461,14 +481,19 @@ dialog .para{color:var(--green-deep);font-weight:600}
     $('filtros').innerHTML=h;
   }
 
+  var mesF='';
+  var NOMES_MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  function nomeMes(m){var p=m.split('-');return NOMES_MES[+p[1]-1]+' de '+p[0];}
+  function mesesDe(arr){var c={};arr.forEach(function(x){var m=String(x.dataEntrada||'').slice(0,7);if(/^\d{4}-\d{2}$/.test(m))c[m]=(c[m]||0)+1;});return Object.keys(c).sort().reverse().map(function(m){return {m:m,n:c[m]};});}
+  function renderMeses(){var s=$('f-mes');if(!s||document.activeElement===s)return;var ms=mesesDe(daAba());if(mesF&&!ms.some(function(o){return o.m===mesF;}))mesF='';s.innerHTML='<option value="">Todos os meses</option>'+ms.map(function(o){return '<option value="'+o.m+'"'+(o.m===mesF?' selected':'')+'>'+nomeMes(o.m)+' ('+o.n+')</option>';}).join('');}
   var pagina=1,porPag=20;try{porPag=+localStorage.getItem('impl-por-pag')||20;}catch(_){}
   function render(){
     if(editando())return;
     $('total').textContent=lista.length;$('total-l').textContent=lista.length===1?'cliente':'clientes';
-    renderAbas();renderFiltros();
+    renderAbas();renderFiltros();renderMeses();
     var q=$('q').value.trim().toLowerCase(),qd=q.replace(/\D/g,'');
     var rows=daAba().filter(function(x){
-      if(filtro&&(x.status||'Sem status')!==filtro)return false;if(!q)return true;
+      if(filtro&&(x.status||'Sem status')!==filtro)return false;if(mesF&&String(x.dataEntrada||'').slice(0,7)!==mesF)return false;if(!q)return true;
       return [x.email,x.status,x.falta,x.criadoPor,x.atualizadoPor].join(' ').toLowerCase().indexOf(q)>=0||(qd.length>=3&&String(x.telefone||'').replace(/\D/g,'').indexOf(qd)>=0);
     });
     var paginas=Math.max(1,Math.ceil(rows.length/porPag));if(pagina>paginas)pagina=paginas;
@@ -495,6 +520,28 @@ dialog .para{color:var(--green-deep);font-weight:600}
 
   $('abas').addEventListener('click',function(e){var b=e.target.closest('[data-aba]');if(!b)return;aba=b.dataset.aba;filtro='';try{localStorage.setItem('impl-aba',aba);}catch(_){}render();});
   $('filtros').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;filtro=b.dataset.f;pagina=1;render();});
+
+  // ===== Filtro por mês e ações em massa do mês (admin) =====
+  $('f-mes').addEventListener('change',function(){mesF=this.value;pagina=1;render();});
+  function mAlvo(){var m=$('m-mes').value,st=$('m-st').value;return daAba().filter(function(x){if(String(x.dataEntrada||'').slice(0,7)!==m)return false;if(st==='__sem__')return !x.status;if(st)return (x.status||'')===st;return true;});}
+  function mPrevia(){var n=mAlvo().length,op=document.querySelector('input[name="m-op"]:checked').value;$('m-ok').dataset.c='';
+    $('m-prev').textContent=n?(n+(n===1?' cliente será ':' clientes serão ')+(op==='excluir'?'EXCLUÍDOS.':'alterados.')):'Nenhum cliente nesse mês com esse status.';
+    $('m-ok').disabled=!n;$('m-ok').textContent=op==='excluir'?'Excluir '+n+' cliente'+(n===1?'':'s'):'Aplicar';$('m-ok').style.background=op==='excluir'?'#b42318':'';}
+  function mPreenche(){var antes=$('m-mes').value||mesF;
+    var ms=mesesDe(daAba());$('m-mes').innerHTML=ms.map(function(o){return '<option value="'+o.m+'"'+(o.m===antes?' selected':'')+'>'+nomeMes(o.m)+' ('+o.n+' clientes)</option>';}).join('')||'<option value="">Nenhum mês</option>';
+    var sts={};daAba().forEach(function(x){if(x.status)sts[x.status]=1;});
+    $('m-st').innerHTML='<option value="">Todos os status</option><option value="__sem__">Sem status</option>'+Object.keys(sts).sort().map(function(k){return '<option value="'+esc(k)+'">'+esc(k)+'</option>';}).join('');
+    $('m-novo').innerHTML=stOpcoes('').replace(/<option value="__nova__"[^>]*>[^<]*<\/option>/,'');}
+  $('mes-abrir').addEventListener('click',function(){$('m-mes').innerHTML='';mPreenche();$('m-msg').textContent='';mPrevia();$('d-mes').showModal();});
+  ['m-mes','m-st','m-novo'].forEach(function(i){$(i).addEventListener('change',mPrevia);});
+  document.querySelectorAll('input[name="m-op"]').forEach(function(r){r.addEventListener('change',mPrevia);});
+  $('m-x').addEventListener('click',function(){$('d-mes').close();});
+  $('m-ok').addEventListener('click',async function(){var b=this,op=document.querySelector('input[name="m-op"]:checked').value,n=mAlvo().length;if(!n)return;
+    if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent=op==='excluir'?'Confirmar: excluir '+n+'?':'Confirmar: alterar '+n+'?';setTimeout(function(){if(b.dataset.c==='1')mPrevia();},5000);return;}
+    b.disabled=true;$('m-msg').textContent='Aplicando…';
+    try{var r=await api('POST','clientes-mes',{mes:$('m-mes').value,aba:aba,statusFiltro:$('m-st').value,op:op,novoStatus:$('m-novo').value});
+      msg($('m-msg'),(op==='excluir'?'Excluídos: ':'Alterados: ')+r.total+(r.total===1?' cliente.':' clientes.'),true);await carregar();mPreenche();mPrevia();}
+    catch(e){msg($('m-msg'),e.message,false);b.disabled=false;}});
   $('q').addEventListener('input',function(){pagina=1;render();});
   $('por-pag').addEventListener('change',function(){porPag=+this.value||20;pagina=1;try{localStorage.setItem('impl-por-pag',porPag);}catch(_){}render();});
   $('pg-nav').addEventListener('click',function(e){var b=e.target.closest('[data-pg]');if(!b||b.disabled)return;pagina=+b.dataset.pg;render();var t=$('lista-t');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});});
@@ -555,7 +602,7 @@ dialog .para{color:var(--green-deep);font-weight:600}
     if(!token){sairLocal();return;}
     try{var u=await api('GET','eu');entrou(u);}catch(e){sairLocal();}
   })();
-  setInterval(function(){if(eu&&!document.hidden)carregar();},20000);
+  setInterval(function(){if(eu&&!document.hidden)carregar();}, 45000);
 })();
 </script>
 <script src="alertas.js" defer></script>
