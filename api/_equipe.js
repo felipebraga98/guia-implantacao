@@ -8,7 +8,7 @@ function cfg() {
   };
 }
 
-async function redis(cmd) {
+async function redisBruto(cmd) {
   const { url, token } = cfg();
   const r = await fetch(url, {
     method: 'POST',
@@ -18,6 +18,33 @@ async function redis(cmd) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw new Error(j.error || 'Banco respondeu ' + r.status);
   return j.result;
+}
+
+// ===== Economia de tráfego do banco (limite mensal da Upstash) =====
+// Listas grandes (HGETALL) ficam guardadas na memória do servidor junto com um "número de versão"
+// (chave v:<nome> no banco). A cada leitura o servidor só confere a versão (resposta minúscula) e
+// só baixa a lista inteira de novo quando ela mudou. Toda gravação na lista aumenta a versão.
+const CACHE_HASH = new Map();
+const ESCRITA_HASH = new Set(['HSET', 'HSETNX', 'HDEL', 'HINCRBY', 'HINCRBYFLOAT', 'HMSET']);
+const LISTAS_GRANDES = /^(agenda:reservas|impl:|pdvnovo:|finalizados:|atentos:|integ:)/;
+async function redis(cmd) {
+  const op = String(cmd[0] || '').toUpperCase();
+  const chave = typeof cmd[1] === 'string' ? cmd[1] : '';
+  if (op === 'HGETALL' && chave) {
+    let v = null;
+    try { v = await redisBruto(['GET', 'v:' + chave]); } catch (e) { return redisBruto(cmd); }
+    const c = CACHE_HASH.get(chave);
+    if (c && c.v === v && Date.now() - c.em < 10 * 60e3) return c.dados.slice();
+    const dados = (await redisBruto(cmd)) || [];
+    CACHE_HASH.set(chave, { v, dados, em: Date.now() });
+    return dados.slice();
+  }
+  const res = await redisBruto(cmd);
+  if (chave && (ESCRITA_HASH.has(op) || (op === 'DEL' && LISTAS_GRANDES.test(chave)))) {
+    CACHE_HASH.delete(chave);
+    try { await redisBruto(['INCR', 'v:' + chave]); } catch (e) {}
+  }
+  return res;
 }
 
 function lerBody(req) {

@@ -1318,7 +1318,7 @@ module.exports = async function handler(req, res) {
       if (!cfgTc.alertas) return res.status(200).json({ eventos: [], agora: Date.now(), ativo: false });
       const desde = Number(param(req, 'desde')) || (Date.now() - 30 * 60e3);
       const filtros = String(cfgTc.departamentos || '').split(',').map((x) => semAcento(x).trim()).filter(Boolean);
-      const lista = ((await redis(['LRANGE', TC_EV, '0', '99'])) || []).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } })
+      const lista = ((await redis(['LRANGE', TC_EV, '0', '29'])) || []).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } })
         .filter((e) => e && e.quando > desde && (!filtros.length || !e.departamento || filtros.some((f) => semAcento(e.departamento).includes(f))));
       return res.status(200).json({ eventos: lista.slice(0, 20), agora: Date.now(), ativo: true });
     }

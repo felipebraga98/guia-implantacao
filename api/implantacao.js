@@ -37,17 +37,7 @@ function cfg() {
   };
 }
 
-async function redis(cmd) {
-  const { url, token } = cfg();
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cmd),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(j.error || 'Banco respondeu ' + r.status);
-  return j.result;
-}
+async function redis(cmd) { return require('./_equipe').redis(cmd); }
 
 const limpa = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const agora = () => new Date().toISOString();
@@ -651,6 +641,50 @@ module.exports = async function handler(req, res) {
     if (acao === 'sync-status' && req.method === 'GET') {
       const raw = await redis(['GET', 'impl:sync:ultimo']);
       return res.status(200).json({ ultimo: raw ? JSON.parse(raw) : null, configurado: !!(process.env.WM_RELATORIO_EMAIL && process.env.WM_RELATORIO_SENHA) });
+    }
+
+    // ---------- ações em massa por mês (só administradores) ----------
+    // POST {mes:'2026-10', aba, statusFiltro ('' = todos, '__sem__' = sem status), op:'excluir'|'status', novoStatus}
+    if (acao === 'clientes-mes' && req.method === 'POST') {
+      if (!eu.admin) return res.status(403).json({ erro: 'Só administradores podem alterar ou excluir clientes por mês.' });
+      const mes = limpa(body.mes, 7);
+      if (!/^\d{4}-\d{2}$/.test(mes)) return res.status(400).json({ erro: 'Escolha o mês.' });
+      const op = body.op === 'excluir' ? 'excluir' : body.op === 'status' ? 'status' : '';
+      if (!op) return res.status(400).json({ erro: 'Escolha o que fazer.' });
+      const abaSel = limpa(body.aba, 40);
+      const stFiltro = limpa(body.statusFiltro, 60);
+      const arr = (await redis(['HGETALL', K.clientes])) || [];
+      const alvo = [];
+      for (let i = 0; i < arr.length; i += 2) {
+        let x; try { x = comAba(JSON.parse(arr[i + 1])); } catch (e) { continue; }
+        if (String(x.dataEntrada || '').slice(0, 7) !== mes) continue;
+        if (abaSel && (x.aba || ABAS[0]) !== abaSel) continue;
+        if (stFiltro === '__sem__' ? !!x.status : (stFiltro && (x.status || '') !== stFiltro)) continue;
+        alvo.push({ id: arr[i], raw: arr[i + 1], item: x });
+      }
+      if (!alvo.length) return res.status(200).json({ ok: true, total: 0 });
+      if (op === 'excluir') {
+        const copia = 'impl:lixeira:mes:' + mes + ':' + Date.now();
+        await redis(['HSET', copia, ...alvo.flatMap((a) => [a.id, a.raw])]);
+        await redis(['EXPIRE', copia, String(90 * 86400)]);
+        await redis(['HDEL', K.clientes, ...alvo.map((a) => a.id)]);
+        await registrarLog(`${eu.nome} excluiu ${alvo.length} cliente(s) de ${mes} (cópia de segurança: ${copia})`);
+        return res.status(200).json({ ok: true, total: alvo.length, copia });
+      }
+      const novo = limpa(body.novoStatus, 60);
+      const quando = agora();
+      const cmd = ['HSET', K.clientes];
+      let mudou = 0;
+      for (const a of alvo) {
+        const x = a.item;
+        if ((x.status || '') === novo) continue;
+        x.hist = [{ campo: NOMES_CAMPOS.status, de: x.status || '', para: novo, quem: eu.nome + ' (em massa)', quando }, ...(x.hist || [])].slice(0, 50);
+        x.status = novo; x.atualizadoPor = eu.nome + ' (em massa)'; x.atualizadoEm = quando;
+        cmd.push(a.id, JSON.stringify(x)); mudou++;
+      }
+      if (mudou) await redis(cmd);
+      await registrarLog(`${eu.nome} mudou o status de ${mudou} cliente(s) de ${mes} para "${novo || 'Sem status'}"`);
+      return res.status(200).json({ ok: true, total: mudou });
     }
 
     // ---------- clientes ----------

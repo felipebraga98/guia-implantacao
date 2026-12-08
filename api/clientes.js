@@ -42,17 +42,7 @@ function cfg() {
   return { url, token };
 }
 
-async function redis(cmd) {
-  const { url, token } = cfg();
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cmd)
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) throw new Error(j.error || ('Banco respondeu ' + r.status));
-  return j.result;
-}
+async function redis(cmd) { return require('./_equipe').redis(cmd); }
 
 function marcadores(v) { return Array.isArray(v) ? [...new Set(v.map((x) => limpa(x, 30)).filter(Boolean))].slice(0, 20) : []; }
 function limpa(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
