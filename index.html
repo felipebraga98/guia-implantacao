@@ -270,7 +270,7 @@ mark.rr-var{background:#ffe9a8;color:#6b4500;border-radius:4px;padding:0 3px;fon
 <section class="home-screen" id="inicio">
   <h2 class="hs-title">O que você precisa agora?</h2>
   <div class="hs-grid">
-    <a class="hs-tile" id="tile-novidades" href="novidades.html"><span class="nov-badge" hidden>NOVO</span><span class="hs-ic">📣</span><span class="hs-t">Novidades</span><span class="hs-d">Atualizações do sistema e avisos da equipe</span></a>
+    <a class="hs-tile" id="tile-novidades" href="novidades.html#cards"><span class="nov-badge" hidden>NOVO</span><span class="hs-ic">🗂️</span><span class="hs-t">Cards</span><span class="hs-d">Cards do GitHub: status das demandas e correções</span></a>
     <a class="hs-tile" href="#finalizar"><span class="hs-ic">📘</span><span class="hs-t">Guia implantação</span><span class="hs-d">Etapas da implantação, do 1 ao 11</span></a>
     <a class="hs-tile" href="clientes-pdv-novo.html"><span class="hs-ic">🧾</span><span class="hs-t">Clientes / Integrações</span><span class="hs-d">PDV Novo, clientes atentos e integrações (Entrega Express, v5 - IA Atendimento)</span></a>
     <a class="hs-tile" href="clientes-finalizados.html"><span class="hs-ic">✅</span><span class="hs-t">Clientes finalizados</span><span class="hs-d">Registro de quem finalizou cada implantação</span></a>
@@ -917,7 +917,7 @@ document.querySelectorAll('.copy').forEach(function(btn){
     try{localStorage.setItem('nov-avisada',String(ultima));}catch(e){}
     if(!('Notification' in window)||Notification.permission!=='granted')return;
     try{var n=new Notification('📣 Nova novidade no Suporte WhatsMenu',{body:titulo||'Clique para ver.',icon:'logo.png',tag:'novidade-'+ultima});
-      n.onclick=function(){window.focus();try{localStorage.setItem('nov-clicou',String(Date.now()));}catch(e){}location.href='novidades.html';n.close();};}catch(e){}
+      n.onclick=function(){window.focus();try{localStorage.setItem('nov-clicou',String(Date.now()));}catch(e){}location.href='novidades.html#nov';n.close();};}catch(e){}
   }
   function checa(){fetch('/api/github-projeto?acao=sincronizar',{method:'POST',cache:'no-store'}).catch(function(){}).then(function(){return fetch('/api/novidades?acao=ultima',{cache:'no-store'});}).then(function(r){return r.json()}).then(function(j){
     var antes=ultima; ultima=+j.ultima||0; marca();
@@ -927,7 +927,9 @@ document.querySelectorAll('.copy').forEach(function(btn){
     try{localStorage.setItem('nov-clicou',String(Math.max(ultima,Date.now())));}catch(e){}marca();
     try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}catch(e){}
   });
-  checa(); setInterval(checa,120000);
+  // por enquanto a aba Novidades é só dos administradores: o selo NOVO e a notificação só aparecem para eles
+  var tk='';try{tk=localStorage.getItem('impl-token')||'';}catch(e){}
+  if(tk)fetch('/api/implantacao?acao=eu',{headers:{Authorization:'Bearer '+tk},cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(eu){if(eu&&eu.admin){checa();setInterval(checa,120000);}}).catch(function(){});
   window.addEventListener('storage',function(e){if(e.key==='nov-clicou')marca();});
 })();
 </script>

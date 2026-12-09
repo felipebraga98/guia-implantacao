@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Novidades</title>
+<title>Cards</title>
 <script src="gate.js"></script>
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -118,14 +118,14 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
 </style>
 <link rel="stylesheet" href="glass.css">
 </head>
-<body>
+<body class="modo-cards">
 <div class="wrap">
   <header>
     <div>
       <a class="back" href="./">← Voltar ao Suporte</a>
       <div class="eyebrow">Suporte · WhatsMenu</div>
-      <h1>Novidades</h1>
-      <p class="sub">Mural da equipe: atualizações do sistema, mudanças de processo e avisos importantes. A mais recente aparece primeiro.</p>
+      <h1>Cards</h1>
+      <p class="sub">Cards do GitHub: em que etapa está cada demanda, correção e melhoria do sistema.</p>
     </div>
     <div class="me"><span id="me-nome" hidden></span><button type="button" id="sair" hidden>Sair</button><button type="button" id="abrir-login">🔐 Login</button></div>
   </header>
@@ -140,12 +140,12 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
     </form>
   </dialog>
 
-  <div class="abas" role="tablist" aria-label="Seções">
-    <button type="button" role="tab" id="aba-nov" aria-selected="true">📣 Novidades</button>
-    <button type="button" role="tab" id="aba-cards" aria-selected="false">🗂️ Cards</button>
+  <div class="abas" role="tablist" aria-label="Seções" id="abas" hidden>
+    <button type="button" role="tab" id="aba-cards" aria-selected="true">🗂️ Cards</button>
+    <button type="button" role="tab" id="aba-nov" aria-selected="false">📣 Novidades</button>
   </div>
 
-  <div id="v-cards" hidden style="display:none">
+  <div id="v-cards" style="display:contents">
     <section class="card">
       <h2>🗂️ Cards do GitHub</h2>
       <div class="cb-barra">
@@ -158,7 +158,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
     <section class="card" id="cb-res"></section>
   </div>
 
-  <div id="app" style="display:contents">
+  <div id="app" hidden style="display:none">
     <section class="card novo" id="sec-novo" hidden>
       <h2 id="form-tit">Publicar novidade</h2>
       <form id="f-post">
@@ -217,7 +217,9 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
   function escondeLogin(){try{$('auth').close();}catch(e){$('auth').removeAttribute('open');}$('auth-msg').textContent='';}
   function estado(e){eu=e;var adm=!!(e&&e.admin);
     $('me-nome').hidden=!e; $('me-nome').textContent=e?e.nome+(adm?' · admin':''):''; $('sair').hidden=!e; $('abrir-login').hidden=!!e;
-    $('sec-novo').hidden=!adm;}
+    $('sec-novo').hidden=!adm;
+    // por enquanto, a aba Novidades é só dos administradores
+    $('abas').hidden=!adm; if(!adm&&!document.body.classList.contains('modo-cards'))abaSel('cards');}
 
   // quadro do GitHub: cards que vão para a coluna configurada viram novidade automática
   var ghFeito=false;
@@ -232,11 +234,13 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
         (i.erro?'⚠️ <b>GitHub:</b> '+esc(i.erro):'🔗 <b>GitHub conectado</b> · quadro "'+esc(i.projeto||('#'+j.projeto))+'" · cards que vão para <b>'+esc(j.coluna)+'</b> viram novidade')+(i.quando?' · última leitura '+quando(i.quando):'');
     }catch(e){}
   }
-  setTimeout(function(){var a='';try{a=localStorage.getItem('nov-aba')||'';}catch(e){}if(a==='cards'||location.hash==='#cards')abaSel('cards');},0);
+  // a página sempre abre em Cards; o admin abre Novidades pela aba (ou pelo link #nov da notificação)
+  setTimeout(function(){abaSel('cards');},0);
+  var querNov=location.hash==='#nov';
   async function carregar(){
     if(!ghFeito){ghFeito=true;ghSinc(false).then(function(j){if(j&&j.novas>0)carregar();});}
     try{
-      var j=await api('GET'); lista=j.lista; estado(j.eu); if(token&&!j.eu)guardaToken('');
+      var j=await api('GET'); lista=j.lista; estado(j.eu); if(token&&!j.eu)guardaToken(''); if(querNov&&j.eu&&j.eu.admin){querNov=false;abaSel('nov');}
       if(!cats.length){cats=j.categorias;$('p-cat').innerHTML=cats.map(function(c){return '<option'+(c==='Aviso'?' selected':'')+'>'+c+'</option>'}).join('');filtros();}
       
       render();ghStatus();
@@ -312,7 +316,7 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
   }
   function semAc(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
   function stCls(st){var g=grupoDe(st);if(g<0){var x=semAc(st);g=/beta/.test(x)?6:/produ/.test(x)?7:/conclu|done|complet/.test(x)?8:/homolog|approv/.test(x)?5:/andamento|progress/.test(x)?4:/observ/.test(x)?3:/fazer|todo|to do/.test(x)?2:/ticket/.test(x)?1:/pend/.test(x)?0:9;}return 'cg'+g;}
-  function abaSel(qual){var c=qual==='cards';document.body.classList.toggle('modo-cards',c);$('aba-nov').setAttribute('aria-selected',String(!c));$('aba-cards').setAttribute('aria-selected',String(c));
+  function abaSel(qual){if(qual!=='cards'&&!(eu&&eu.admin))qual='cards';var c=qual==='cards';document.body.classList.toggle('modo-cards',c);$('aba-nov').setAttribute('aria-selected',String(!c));$('aba-cards').setAttribute('aria-selected',String(c));
     $('v-cards').hidden=!c;$('app').hidden=c;$('v-cards').style.display=c?'contents':'none';$('app').style.display=c?'none':'contents';
     try{localStorage.setItem('nov-aba',qual);}catch(e){} if(c)cbCarregar();}
   $('aba-nov').onclick=function(){abaSel('nov');};$('aba-cards').onclick=function(){abaSel('cards');};
