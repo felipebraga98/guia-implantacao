@@ -179,12 +179,13 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
       <h2 style="margin:0 0 6px">📥 Importar cards do GitHub</h2>
       <ol style="margin:0 0 12px;padding-left:20px;font-size:.9rem;line-height:1.5">
         <li>No quadro <b>Tarefas TI</b>, clique na setinha <b>▾</b> ao lado do nome da visualização (ex.: "Kanban Bugs") › <b>Export view data</b>. Baixa um arquivo <b>.tsv</b> (ex.: "Tarefas TI - Kanban Bugs.tsv").</li>
-        <li>Escolha esse arquivo aqui embaixo. O guia mostra os cards da coluna escolhida que ainda não viraram novidade.</li>
+        <li>Escolha esse arquivo aqui embaixo e diga o tipo: <b>Bugs</b> (os cards vão para A fazer, Beta, Produção…) ou <b>Sugestões</b> (todos os cards vão só para a categoria Sugestão). Suba os dois arquivos, um de cada vez.</li>
         <li>Clique em <b>Publicar</b>.</li>
       </ol>
       <div class="barra" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
         <label style="flex:1;min-width:220px">Arquivo exportado (.tsv ou .csv)<input type="file" id="imp-arq" accept=".tsv,.csv,.txt,text/tab-separated-values,text/csv"></label>
-        <label style="width:190px">Publicar cards da coluna<select id="imp-col"><option>Beta</option></select></label>
+        <label style="width:210px">Tipo do arquivo<select id="imp-tipo"><option value="bugs">🐞 Bugs (vão para as colunas)</option><option value="sugestoes">💡 Sugestões (vão para Sugestão)</option></select></label>
+        <label style="width:190px" id="imp-col-l">Publicar cards da coluna<select id="imp-col"><option>Beta</option></select></label>
       </div>
       <div id="imp-prev" style="margin-top:12px;max-height:46vh;overflow:auto;font-size:.9rem"></div>
       <div class="barra" style="justify-content:flex-end;gap:8px;margin-top:12px">
@@ -272,7 +273,12 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
     var sel=$('imp-col'),atual=sel.value||'Beta',opc=listaColunas(cset,cbInfo&&cbInfo.colunas);
     sel.innerHTML=opc.map(function(n){return '<option'+(semAc(n)===semAc(atual)?' selected':'')+'>'+esc(n)+'</option>';}).join('');
     impItens=linhas.slice(1).map(function(l){return {titulo:l[iT]||'',url:iU>=0?l[iU]||'':'',status:l[iS]||'',labels:iL>=0?l[iL]||'':'',repo:iR>=0?l[iR]||'':'',autor:iA>=0?l[iA]||'':'',responsaveis:iP>=0?l[iP]||'':''};});
-    try{var j=await api('POST',{itens:impItens,coluna:$('imp-col').value,salvarCards:true},'?acao=importar-github');cbDados=null;
+    if(!impTipoMexido)$('imp-tipo').value=/sugest/i.test(f.name)?'sugestoes':'bugs';
+    var sugT=$('imp-tipo').value==='sugestoes';$('imp-col-l').hidden=sugT;
+    if(sugT){try{var js=await api('POST',{itens:impItens,tipo:'sugestoes',salvarCards:true},'?acao=importar-github');cbDados=null;
+        $('imp-prev').innerHTML='<p style="margin:0">✅ <b>'+js.total+'</b> sugestão(ões) importada(s). Todas aparecem na categoria <b>Sugestão</b> da aba Cards (a lista de sugestões anterior foi trocada por esta).</p>';$('imp-pub').disabled=true;$('imp-pub').textContent='Publicar';
+      }catch(e){if(e.message!=='login')$('imp-prev').innerHTML='<p class="vazio">'+esc(e.message)+'</p>';}return;}
+    try{var j=await api('POST',{itens:impItens,coluna:$('imp-col').value,tipo:'bugs',salvarCards:true},'?acao=importar-github');cbDados=null;
       j=await api('POST',{itens:impItens,coluna:$('imp-col').value},'?acao=importar-github');
       var novos=j.itens.filter(function(x){return !x.ja}),ja=j.itens.length-novos.length;
       var cont={};impItens.forEach(function(x){var k=x.status||'(sem status)';cont[k]=(cont[k]||0)+1;});
@@ -284,14 +290,16 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
   }
   $('gh-imp').onclick=function(){if(!(eu&&eu.admin)){toast('Só administradores importam cards.');return;}$('imp-arq').value='';$('imp-prev').innerHTML='';$('imp-pub').disabled=true;$('imp-pub').textContent='Publicar';try{$('d-imp').showModal();}catch(e){$('d-imp').setAttribute('open','');}};
   $('imp-fechar').onclick=function(){try{$('d-imp').close();}catch(e){$('d-imp').removeAttribute('open');}};
-  $('imp-arq').addEventListener('change',impPrevia);$('imp-col').addEventListener('change',impPrevia);
+  var impTipoMexido=false;
+  $('imp-arq').addEventListener('change',function(){impTipoMexido=false;impPrevia();});$('imp-col').addEventListener('change',impPrevia);
+  $('imp-tipo').addEventListener('change',function(){impTipoMexido=true;impPrevia();});
   $('imp-pub').onclick=async function(){this.disabled=true;
     try{var j=await api('POST',{itens:impItens,coluna:$('imp-col').value,publicar:true},'?acao=importar-github');var n=j.itens.filter(function(x){return x.publicado}).length;
       toast(n?n+' novidade(s) publicada(s)!':'Nada novo para publicar.');$('imp-fechar').onclick();carregar();}
     catch(e){if(e.message!=='login')toast(e.message);this.disabled=false;}};
 
   // ---- aba Cards ----
-  var cbLogado=false,cbNomes=[],cbDados=null,cbInfo=null,cbBuscaTexto=false,cbTextoRes=null,cbTextoQ='',cbCol='';
+  var cbInfoSug=null,cbLogado=false,cbNomes=[],cbDados=null,cbInfo=null,cbBuscaTexto=false,cbTextoRes=null,cbTextoQ='',cbCol='';
   try{cbCol=localStorage.getItem('cb-col')||'';}catch(e){}
   // colunas do quadro, na ordem do GitHub (aparecem todas, mesmo as vazias)
   var GRUPOS=[
@@ -315,9 +323,8 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
     return nomes;
   }
   function semAc(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
-  // cards de sugestão (etiqueta "Sugestão" ou título começando com Sugestão) ficam numa categoria só deles, separados dos bugs
+  // cards do arquivo de sugestões (marcados sg pelo servidor) ficam numa categoria só deles; os do arquivo de bugs seguem nas colunas
   var SUG='Sugestão';
-  function ehSug(c){return (c.l||[]).some(function(x){return /^sugest/.test(semAc(x));})||/^[\s\[\(]*sugest/.test(semAc(c.t));}
   function stCls(st){if(/^sugest/.test(semAc(st)))return 'cg10';var g=grupoDe(st);if(g<0){var x=semAc(st);g=/beta/.test(x)?6:/produ/.test(x)?7:/conclu|done|complet/.test(x)?8:/homolog|approv/.test(x)?5:/andamento|progress/.test(x)?4:/observ/.test(x)?3:/fazer|todo|to do/.test(x)?2:/ticket/.test(x)?1:/pend/.test(x)?0:9;}return 'cg'+g;}
   function abaSel(qual){if(qual!=='cards'&&!(eu&&eu.admin))qual='cards';var c=qual==='cards';document.body.classList.toggle('modo-cards',c);$('aba-nov').setAttribute('aria-selected',String(!c));$('aba-cards').setAttribute('aria-selected',String(c));
     $('v-cards').hidden=!c;$('app').hidden=c;$('v-cards').style.display=c?'contents':'none';$('app').style.display=c?'none':'contents';
@@ -328,14 +335,14 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
     $('cb-res').innerHTML='<p class="vazio">Carregando cards…</p>';
     try{var r=await fetch('/api/github-projeto?acao=cards',{headers:token?{'Authorization':'Bearer '+token}:{},cache:'no-store'});var j=await r.json();
       if(!r.ok)throw new Error(j.erro||'Erro');
-      cbDados=j.cards||[];cbDados.forEach(function(c){if(ehSug(c)&&c.s!==SUG){c.so=c.s;c.s=SUG;}});cbInfo=j.info;cbBuscaTexto=!!j.buscaTexto;cbLogado=!!j.logado;
+      cbDados=j.cards||[];cbDados.forEach(function(c){if(c.sg&&c.s!==SUG){c.so=c.s;c.s=SUG;}});cbInfo=j.info;cbBuscaTexto=!!j.buscaTexto;cbLogado=!!j.logado;cbInfoSug=j.infoSug||null;
       var cols={};cbDados.forEach(function(c){if(c.s)cols[c.s]=(cols[c.s]||0)+1;});
       var nomes=listaColunas(cols,cbInfo&&cbInfo.colunas).filter(function(n){return n!==SUG;}).concat([SUG]);cbNomes=nomes;
       $('cb-col').innerHTML='<option value="">Todas as colunas ('+cbDados.length+')</option>'+nomes.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+' ('+(cols[n]||0)+')</option>';}).join('');
       $('cb-cols').innerHTML=['<button type="button" data-col="" aria-pressed="'+(!cbCol)+'">Todas · '+cbDados.length+'</button>'].concat(nomes.map(function(n){return '<button type="button" class="'+stCls(n)+'" data-col="'+esc(n)+'" aria-pressed="'+(cbCol===n)+'"><span class="cb-dot"></span>'+esc(n)+' · '+(cols[n]||0)+'</button>';})).join('');
       if(cbCol&&nomes.indexOf(cbCol)<0)cbCol='';$('cb-col').value=cbCol;
       var adm=!!(eu&&eu.admin);
-      $('cb-info').innerHTML=cbInfo?('Lista de cards '+(cbInfo.fonte==='automático'?'atualizada automaticamente pelo GitHub':'da última planilha importada')+' em '+quando(cbInfo.quando)+'.'+(cbInfo.fonte!=='automático'&&adm?' Para atualizar, use <b>📥 Importar do GitHub</b> (aba Novidades) com a planilha nova.':'')+(cbBuscaTexto?'':' A busca por e-mail e telefone do cliente funciona quando a ligação automática com o GitHub estiver ativa.')):'';
+      $('cb-info').innerHTML=cbInfo?('Lista de cards '+(cbInfo.fonte==='automático'?'atualizada automaticamente pelo GitHub':'da última planilha importada')+' em '+quando(cbInfo.quando)+'.'+(cbInfo.fonte!=='automático'&&adm?' Para atualizar, use <b>📥 Importar do GitHub</b> (aba Novidades) com a planilha nova.':'')+(cbInfoSug?' Sugestões: planilha importada em '+quando(cbInfoSug.quando)+'.':'')+(cbBuscaTexto?'':' A busca por e-mail e telefone do cliente funciona quando a ligação automática com o GitHub estiver ativa.')):'';
       cbRender();
     }catch(e){$('cb-res').innerHTML='<p class="vazio">Não foi possível carregar os cards: '+esc(e.message)+'</p>';}
   }
