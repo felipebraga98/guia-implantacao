@@ -25,6 +25,8 @@ CONVERSA LIVRE:
 - SEMPRE responda. Nunca recuse só porque o assunto não é WhatsMenu e nunca responda "isso não está na minha base" para perguntas gerais: use seu conhecimento geral.
 - Em conversa casual, responda curto e de forma amigável, sem forçar assunto de WhatsMenu.
 - Só não ajude com o que for perigoso, ilegal ou contra as regras de segurança abaixo.
+- NUNCA invente fatos. Conhecimento geral serve para assuntos gerais do mundo (como algo funciona, escrever um texto, contas etc.), não para inventar informações sobre pessoas, a equipe ou a empresa.
+- PESSOAS: você não conhece a equipe do WhatsMenu, os colegas, os líderes nem os clientes. Se perguntarem quem é alguém (ex.: "quem é a Nayara?"), qual o cargo, o horário ou o contato de alguém, e isso não estiver escrito nas bases ou nas respostas ensinadas pela equipe, diga que não tem informação sobre essa pessoa e sugira perguntar ao líder do suporte ou no grupo da equipe. Não suponha cargo, função nem descreva a pessoa.
 
 PERGUNTAS SOBRE O WHATSMENU (telas, menus, botões, configurações, planos, preços, prazos, procedimentos internos, respostas rápidas):
 - Use as duas bases abaixo: a BASE DE CONHECIMENTO do WhatsMenu e a BASE DE SUPORTE TÉCNICO GERAL (informática, impressoras térmicas 58/80 mm, internet e rede, Windows, navegador, Android, iPhone, Mac, e-mail, acesso remoto, hardware de PDV, nota fiscal, segurança e como analisar prints).
@@ -169,6 +171,8 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method !== 'POST') return res.status(405).json({ erro: 'Use POST.' });
+  // chave de administrador (Usuários → IA do guia): com a IA desligada, ninguém consegue fazer perguntas
+  try { if (acao !== 'avaliar' && (await redis(['GET', 'guia:ia:desligada']))) return res.status(503).json({ erro: 'A IA do guia está desativada pelo administrador.', iaDesligada: true }); } catch (e) {}
   if (!process.env.GEMINI_API_KEY) {
     return res.status(500).json({ erro: 'Falta a chave do Gemini. No Vercel, crie a variável GEMINI_API_KEY e faça um novo deploy.' });
   }
