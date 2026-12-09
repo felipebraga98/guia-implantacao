@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cards</title>
+<script src="gate.js"></script>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+html{scrollbar-gutter:stable}
+#auth:not(.wl){visibility:hidden;animation:wlMostra 0s 1.2s forwards}@keyframes wlMostra{to{visibility:visible}}
+
+:root{
+  --green:#00a63e; --green-deep:#007a2e; --green-soft:#e6f6ec; --forest:#0f3b22; --yellow:#ffd23f;
+  --card:#fff; --ink:#14251b; --muted:#4f6357; --line:#d7e6dc; --bad:#b3261e;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Figtree","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--green);color:var(--ink);font:15px/1.6 var(--f-body);padding:18px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:12px;transition:max-width .2s}
+body.modo-cards .wrap{max-width:1480px}
+body.modo-cards .cb-grade{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+#lista{display:flex!important;flex-direction:column;gap:12px}
+header{color:#fff;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.back{color:#fff;text-decoration:none;font-weight:600;font-size:.9rem;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 14px;display:inline-block;margin-bottom:12px}
+.back:hover,.back:focus-visible{background:#fff;color:var(--green-deep);outline:none}
+.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.85}
+h1{font:800 clamp(1.7rem,4vw,2.3rem)/1.05 var(--f-display);margin:.15em 0 .2em}
+.sub{margin:0;max-width:62ch;opacity:.95}
+.me{display:flex;align-items:center;gap:10px;color:#fff;font-weight:600}
+.me #abrir-login{font-size:.82rem;padding:4px 12px}
+.login-dlg{border:0;border-radius:14px;padding:0;width:min(340px,calc(100vw - 32px));box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.login-dlg::backdrop{background:rgba(6,30,16,.55)}
+.login-dlg form{display:flex;flex-direction:column;gap:12px;padding:20px}
+.dlg-top{display:flex;align-items:center;justify-content:space-between}
+.dlg-top b{font:800 1.2rem var(--f-display)}
+.dlg-x{background:var(--green-soft);border:0;border-radius:50%;width:30px;height:30px;cursor:pointer;color:var(--ink)}
+.me button{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);border-radius:999px;padding:4px 12px;font:600 .85rem var(--f-body);cursor:pointer}
+.card{background:var(--card);border-radius:14px;padding:18px clamp(16px,3vw,24px);box-shadow:0 2px 0 var(--green-deep)}
+.card h2{margin:0 0 12px;font:800 1.25rem/1.2 var(--f-display)}
+label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.85rem;color:var(--green-deep)}
+input,select,textarea{font:15px var(--f-body);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);background:#fff}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green)}
+textarea{resize:vertical;min-height:110px;line-height:1.5}
+.novo form{display:grid;grid-template-columns:1fr 200px;gap:12px}
+.novo .full{grid-column:1/-1}
+.btn{background:var(--green);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:700 .95rem var(--f-body);cursor:pointer}
+.btn.y{background:var(--yellow);color:var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.msg{margin:6px 0 0;font-weight:600;color:var(--bad)}
+.hint{color:var(--muted);font-size:.85rem;margin:0}
+.barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#filtros button{border:1.5px solid rgba(255,255,255,.7);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font:700 .88rem var(--f-body);cursor:pointer}
+#filtros button[aria-pressed="true"]{background:#fff;color:var(--green-deep);border-color:#fff}
+#filtros input{margin-left:auto;min-width:220px;border-color:transparent}
+.dia-cab{margin:4px 2px -6px;color:#fff;font:800 .95rem var(--f-display);letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+.dia-cab::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.35)}
+#lista .dia-cab:first-child{margin-top:0}
+.post{position:relative;padding:12px 18px!important;border-radius:12px}
+.post.fix{box-shadow:0 0 0 3px var(--yellow),0 2px 0 var(--green-deep)}
+.post .topo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-bottom:2px}
+.cat{border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700;background:var(--green-soft);color:var(--green-deep)}
+.cat.Aviso{background:#fff3dc;color:#9a5b00}.cat.Atualização{background:#e8efff;color:#1d4ed8}.cat.Processo{background:#f3e8ff;color:#6b21a8}.cat.Treinamento{background:#fdecec;color:#9b1c1c}.cat.Correção.bug{background:#ffe8d6;color:#b54708}
+.selo{border-radius:999px;padding:2px 10px;font-size:.75rem;font-weight:800;background:var(--yellow);color:var(--ink)}
+.post h3{font:800 1.05rem/1.25 var(--f-display);margin:0}
+.post .meta{color:var(--muted);font-size:.78rem;margin-left:auto;white-space:nowrap}
+.post .txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.post.aberta .txt{display:block;-webkit-line-clamp:unset}
+.post .mais{background:none;border:0;padding:0;color:var(--green-deep);font:700 .78rem var(--f-body);cursor:pointer;text-decoration:underline}
+.post .txt a{color:var(--green-deep);font-weight:700}
+.post .acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.post .acoes button{font:700 .75rem var(--f-body);border-radius:8px;padding:4px 9px;cursor:pointer;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+.post .acoes button:hover{border-color:var(--green)}
+.vazio{color:var(--muted);margin:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--forest);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:50;max-width:calc(100vw - 32px)}
+@media (max-width:640px){.post .meta{margin-left:0;width:100%}.novo form{grid-template-columns:1fr}#filtros input{margin-left:0;width:100%}}
+.abas{display:flex;gap:6px;background:rgba(255,255,255,.15);border-radius:12px;padding:4px;align-self:flex-start}
+.abas button{border:0;background:transparent;color:#fff;font:700 .95rem var(--f-body);border-radius:9px;padding:8px 18px;cursor:pointer}
+.abas button[aria-selected="true"]{background:#fff;color:var(--green-deep)}
+.cb-barra{display:grid;grid-template-columns:1fr 220px;gap:10px}
+@media (max-width:640px){.cb-barra{grid-template-columns:1fr}}
+.cg0{--c:#dc2626;--cs:#fee2e2}.cg1{--c:#64748b;--cs:#f1f5f9}.cg2{--c:#0d9488;--cs:#ccfbf1}.cg3{--c:#ca8a04;--cs:#fef9c3}.cg4{--c:#ea580c;--cs:#ffedd5}
+.cg5{--c:#2563eb;--cs:#dbeafe}.cg6{--c:#7c3aed;--cs:#ede9fe}.cg7{--c:#16a34a;--cs:#dcfce7}.cg8{--c:#0f766e;--cs:#e2e8f0}.cg9{--c:#6b7280;--cs:#f3f4f6}.cg10{--c:#db2777;--cs:#fce7f3}
+.cb-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.cb-item{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #e3ebe6;border-left:6px solid var(--c,#94a3b8);border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px rgba(15,59,34,.08);transition:box-shadow .15s,transform .15s}
+.cb-item:hover{box-shadow:0 6px 16px rgba(15,59,34,.14);transform:translateY(-1px)}
+.cb-top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.cb-num{font:800 .8rem var(--f-body);color:var(--muted);background:#f2f5f3;border-radius:6px;padding:2px 8px}
+.cb-st{font:800 .75rem var(--f-body);color:var(--c);background:var(--cs);border-radius:999px;padding:2px 10px}
+.cb-item h3{margin:0;font:700 .98rem/1.35 var(--f-body)}
+.cb-item h3 a{color:var(--ink);text-decoration:none}.cb-item h3 a:hover{color:var(--green-deep);text-decoration:underline}
+.cb-tags{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:.74rem}
+.cb-tags span{border-radius:6px;padding:1px 8px;background:#f2f5f3;color:var(--muted);font-weight:700;border:1px solid #e3ebe6}
+.cb-tags .bug{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+.cb-meta{font-size:.78rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px;align-items:center;border-top:1px dashed #e3ebe6;padding-top:8px;margin-top:auto}
+.cb-meta a{color:var(--green-deep);font-weight:700;text-decoration:none}.cb-meta a:hover{text-decoration:underline}
+.cb-meta .sep{opacity:.5;margin:0 2px}
+.cb-grupo{margin-top:22px}.cb-grupo:first-of-type{margin-top:6px}
+.cb-gtit{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--cs);color:var(--c);font:800 1.05rem var(--f-display);display:flex;align-items:center;gap:10px;border-left:6px solid var(--c)}
+.cb-gtit small{font:700 .8rem var(--f-body);color:var(--c);opacity:.8;margin-left:auto}
+.cb-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c,#94a3b8);flex:none}
+.cb-cols button{display:inline-flex;align-items:center;gap:6px}
+.cb-cols button[aria-pressed="true"]{background:var(--c,var(--green))!important;border-color:var(--c,var(--green))!important;color:#fff!important}
+.cb-cols button[aria-pressed="true"] .cb-dot{background:#fff}
+#cb-res{background:#f6faf7}
+.cb-cols{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cb-cols button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:700 .82rem var(--f-body);cursor:pointer;color:var(--ink)}
+.cb-cols button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+
+/* o usuário logado agora aparece no canto (transferencias.js): esconde o nome/Sair antigo da página */
+.me #me-nome,.me #sair,#me{display:none!important}
+</style>
+<link rel="stylesheet" href="glass.css">
+</head>
+<body class="modo-cards">
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="./">← Voltar ao Suporte</a>
+      <div class="eyebrow">Suporte · WhatsMenu</div>
+      <h1>Cards</h1>
+      <p class="sub">Cards do GitHub: em que etapa está cada demanda, correção e melhoria do sistema.</p>
+    </div>
+    <div class="me"><span id="me-nome" hidden></span><button type="button" id="sair" hidden>Sair</button><button type="button" id="abrir-login">🔐 Login</button></div>
+  </header>
+
+  <dialog id="auth" class="login-dlg" aria-label="Login">
+    <form id="f-entrar" autocomplete="on">
+      <div class="dlg-top"><b>Login</b><button type="button" class="dlg-x" id="fechar-login" aria-label="Fechar">✕</button></div>
+      <label>Usuário<input id="e-user" autocomplete="username" autocapitalize="off" required></label>
+      <label>Senha<input id="e-pass" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit">Entrar</button>
+      <p class="msg" id="auth-msg" role="status"></p>
+    </form>
+  </dialog>
+
+  <div class="abas" role="tablist" aria-label="Seções" id="abas" hidden>
+    <button type="button" role="tab" id="aba-cards" aria-selected="true">🗒️ Cards</button>
+    <button type="button" role="tab" id="aba-nov" aria-selected="false">📣 Novidades</button>
+  </div>
+
+  <div id="v-cards" style="display:contents">
+    <section class="card">
+      <h2>🗒️ Cards do GitHub</h2>
+      <div class="cb-barra">
+        <label>Pesquisar<input id="cb-q" type="search" placeholder="Nome do card, #número, quem abriu, e-mail ou telefone do cliente"></label>
+        <label>Coluna<select id="cb-col"><option value="">Todas as colunas</option></select></label>
+      </div>
+      <div class="cb-cols" id="cb-cols"></div>
+      <p class="hint" id="cb-info" style="margin-top:10px"></p>
+    </section>
+    <section class="card" id="cb-res"></section>
+  </div>
+
+  <div id="app" hidden style="display:none">
+    <section class="card novo" id="sec-novo" hidden>
+      <h2 id="form-tit">Publicar novidade</h2>
+      <form id="f-post">
+        <label>Título<input id="p-titulo" maxlength="120" placeholder="Ex.: Nova versão do Desktop 3.0.28" required></label>
+        <label>Categoria<select id="p-cat"></select></label>
+        <label class="full">Texto<textarea id="p-texto" maxlength="5000" placeholder="Explique o que mudou, o que a equipe precisa fazer e coloque links se tiver." required></textarea></label>
+        <div class="full barra" style="gap:10px">
+          <button class="btn" type="submit" id="p-enviar">Publicar</button>
+          <button class="btn ghost" type="button" id="p-cancelar" hidden>Cancelar edição</button>
+          <p class="hint">Links começando com https:// viram clicáveis.</p>
+        </div>
+        <p class="msg full" id="p-msg" role="status"></p>
+      </form>
+    </section>
+
+    <section class="card" id="gh-box" hidden style="padding:12px 16px"><div class="barra" style="gap:10px;align-items:center"><span id="gh-st" style="flex:1;min-width:220px;font-size:.88rem"></span><button class="btn" type="button" id="gh-imp">📥 Importar do GitHub</button><button class="btn ghost" type="button" id="gh-sinc">↻ Ler o GitHub agora</button></div></section>
+    <dialog id="d-imp" style="max-width:640px;width:calc(100% - 32px);border:0;border-radius:16px;padding:20px">
+      <h2 style="margin:0 0 6px">📥 Importar cards do GitHub</h2>
+      <ol style="margin:0 0 12px;padding-left:20px;font-size:.9rem;line-height:1.5">
+        <li>No quadro <b>Tarefas TI</b>, clique na setinha <b>▾</b> ao lado do nome da visualização (ex.: "Kanban Bugs") › <b>Export view data</b>. Baixa um arquivo <b>.tsv</b> (ex.: "Tarefas TI - Kanban Bugs.tsv").</li>
+        <li>Escolha esse arquivo aqui embaixo. O guia mostra os cards da coluna escolhida que ainda não viraram novidade.</li>
+        <li>Clique em <b>Publicar</b>.</li>
+      </ol>
+      <div class="barra" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
+        <label style="flex:1;min-width:220px">Arquivo exportado (.tsv ou .csv)<input type="file" id="imp-arq" accept=".tsv,.csv,.txt,text/tab-separated-values,text/csv"></label>
+        <label style="width:190px">Publicar cards da coluna<select id="imp-col"><option>Beta</option></select></label>
+      </div>
+      <div id="imp-prev" style="margin-top:12px;max-height:46vh;overflow:auto;font-size:.9rem"></div>
+      <div class="barra" style="justify-content:flex-end;gap:8px;margin-top:12px">
+        <button class="btn ghost" type="button" id="imp-fechar">Fechar</button>
+        <button class="btn" type="button" id="imp-pub" disabled>Publicar</button>
+      </div>
+    </dialog>
+    <div class="barra" role="group" aria-label="Filtrar por categoria" id="filtros"></div>
+    <div id="lista" style="display:contents"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, API='/api/novidades', token='', lista=[], eu=null, cats=[], filtro='Todas', busca='', editando=null, ultimaVisita=0;
+  try{token=localStorage.getItem('impl-token')||'';ultimaVisita=+localStorage.getItem('nov-visita')||0;}catch(e){}
+  function guardaToken(t){token=t;try{t?localStorage.setItem('impl-token',t):localStorage.removeItem('impl-token');}catch(e){}}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});}
+  function linkify(t){return esc(t).replace(/https?:\/\/[^\s<]+/g,function(u){var limpo=u.replace(/[.,;:!?)]+$/,''),resto=u.slice(limpo.length);return '<a href="'+limpo+'" target="_blank" rel="noopener">'+limpo+'</a>'+resto;});}
+  function quando(ms){return new Date(ms).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  function toast(t){var el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},3500);}
+  async function api(method,body,qs){
+    var r=await fetch(API+(qs||''),{method:method,headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+    var j=await r.json().catch(function(){return {}});
+    if(r.status===401){guardaToken('');estado(null);if(method!=='GET')mostraLogin();throw new Error('login');}
+    if(!r.ok)throw new Error(j.erro||('Erro '+r.status));
+    return j;
+  }
+  function mostraLogin(){$('auth-msg').textContent='';try{$('auth').showModal();}catch(e){$('auth').setAttribute('open','');}$('e-user').focus();}
+  function escondeLogin(){try{$('auth').close();}catch(e){$('auth').removeAttribute('open');}$('auth-msg').textContent='';}
+  function estado(e){eu=e;var adm=!!(e&&e.admin);
+    $('me-nome').hidden=!e; $('me-nome').textContent=e?e.nome+(adm?' · admin':''):''; $('sair').hidden=!e; $('abrir-login').hidden=!!e;
+    $('sec-novo').hidden=!adm;
+    // por enquanto, a aba Novidades é só dos administradores
+    $('abas').hidden=!adm; if(!adm&&!document.body.classList.contains('modo-cards'))abaSel('cards');}
+
+  // quadro do GitHub: cards que vão para a coluna configurada viram novidade automática
+  var ghFeito=false;
+  function ghSinc(forcar){
+    return fetch('/api/github-projeto?acao=sincronizar'+(forcar?'&forcar=1':''),{method:'POST',headers:{'Authorization':token?'Bearer '+token:''},cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return {};});
+  }
+  async function ghStatus(){
+    if(!(eu&&eu.admin)){$('gh-box').hidden=true;return;}
+    try{var r=await fetch('/api/github-projeto?acao=status',{headers:{'Authorization':'Bearer '+token},cache:'no-store'});var j=await r.json();if(!r.ok)return;
+      $('gh-box').hidden=false;var i=j.info||{};
+      $('gh-st').innerHTML=!j.configurado?'🔗 <b>GitHub não conectado.</b> Falta a variável <code>GITHUB_TOKEN</code> no Vercel.':
+        (i.erro?'⚠️ <b>GitHub:</b> '+esc(i.erro):'🔗 <b>GitHub conectado</b> · quadro "'+esc(i.projeto||('#'+j.projeto))+'" · cards que vão para <b>'+esc(j.coluna)+'</b> viram novidade')+(i.quando?' · última leitura '+quando(i.quando):'');
+    }catch(e){}
+  }
+  // a página sempre abre em Cards; o admin abre Novidades pela aba (ou pelo link #nov da notificação)
+  setTimeout(function(){abaSel('cards');},0);
+  var querNov=location.hash==='#nov';
+  async function carregar(){
+    if(!ghFeito){ghFeito=true;ghSinc(false).then(function(j){if(j&&j.novas>0)carregar();});}
+    try{
+      var j=await api('GET'); lista=j.lista; estado(j.eu); if(token&&!j.eu)guardaToken(''); if(querNov&&j.eu&&j.eu.admin){querNov=false;abaSel('nov');}
+      if(!cats.length){cats=j.categorias;$('p-cat').innerHTML=cats.map(function(c){return '<option'+(c==='Aviso'?' selected':'')+'>'+c+'</option>'}).join('');filtros();}
+      
+      render();ghStatus();
+      try{localStorage.setItem('nov-visita',String(Date.now()));localStorage.setItem('nov-clicou',String(Date.now()));}catch(e){}
+      if(!$('aviso-not')&&'Notification' in window&&Notification.permission==='default'){var a=document.createElement('button');a.id='aviso-not';a.type='button';a.className='btn y';a.style.alignSelf='flex-start';a.textContent='🔔 Avisar quando sair novidade';a.onclick=function(){Notification.requestPermission().then(function(){a.remove();});};$('filtros').before(a);}
+    }catch(e){$('lista').innerHTML='<section class="card"><p class="vazio">Não foi possível carregar as novidades agora. Atualize a página em instantes.</p></section>';if(e.message!=='login')toast(e.message);}
+  }
+  // ---- importar a planilha "Export view data" do GitHub Projects ----
+  var impItens=[];
+  function lerCSV(t){var linhas=[],campo='',linha=[],q=false;t=t.replace(/^\ufeff/,'');
+    // o GitHub exporta em .tsv (separado por TAB); também aceita .csv com vírgula ou ponto e vírgula
+    var l0=t.split(/\r?\n/)[0]||'',SEP=(l0.split('\t').length>1)?'\t':(l0.split(';').length>l0.split(',').length?';':',');
+    // .tsv do GitHub: uma linha por card, campos separados por TAB e sem aspas de proteção.
+    // Lê direto, para que um título com aspas soltas (ex.: deixar "a partir de R$) não engula as linhas seguintes.
+    if(SEP==='\t')return t.split(/\r?\n/).filter(function(l){return l.trim();}).map(function(l){return l.split('\t').map(function(c){return /^"[\s\S]*"$/.test(c)&&c.length>1?c.slice(1,-1).replace(/""/g,'"'):c;});});
+    for(var i=0;i<t.length;i++){var ch=t[i];
+      if(q){if(ch==='"'){if(t[i+1]==='"'){campo+='"';i++;}else q=false;}else campo+=ch;}
+      else if(ch==='"')q=true;else if(ch===SEP){linha.push(campo);campo='';}
+      else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;linha.push(campo);campo='';if(linha.some(function(x){return x!==''}))linhas.push(linha);linha=[];}
+      else campo+=ch;}
+    linha.push(campo);if(linha.some(function(x){return x!==''}))linhas.push(linha);return linhas;}
+  function colIdx(cab,re){for(var i=0;i<cab.length;i++)if(re.test(cab[i].trim()))return i;return -1;}
+  async function impPrevia(){
+    var f=$('imp-arq').files[0];$('imp-pub').disabled=true;if(!f){$('imp-prev').innerHTML='';return;}
+    var linhas=lerCSV(await f.text());if(linhas.length<2){$('imp-prev').innerHTML='<p class="vazio">Arquivo vazio ou em outro formato.</p>';return;}
+    var cab=linhas[0],iT=colIdx(cab,/^(title|t[ií]tulo)$/i),iU=colIdx(cab,/^(url|link)$/i),iS=colIdx(cab,/^status$/i),iL=colIdx(cab,/^(labels?|etiquetas?|r[oó]tulos?)$/i),iR=colIdx(cab,/^(repository|reposit[oó]rio)$/i),iA=colIdx(cab,/^(author|autor|created by|criado por|aberto por)$/i),iP=colIdx(cab,/^(assignees?|respons[aá]ve(l|is))$/i);
+    if(iT<0||iS<0){$('imp-prev').innerHTML='<p class="vazio">Não encontrei as colunas <b>Title</b> e <b>Status</b> no arquivo. Colunas encontradas: '+esc(cab.join(' | ').slice(0,300))+'. Use a opção <b>Export view data</b> do quadro.</p>';return;}
+    var cset={};linhas.slice(1).forEach(function(l){if(l[iS])cset[l[iS]]=1;});
+    var sel=$('imp-col'),atual=sel.value||'Beta',opc=listaColunas(cset,cbInfo&&cbInfo.colunas);
+    sel.innerHTML=opc.map(function(n){return '<option'+(semAc(n)===semAc(atual)?' selected':'')+'>'+esc(n)+'</option>';}).join('');
+    impItens=linhas.slice(1).map(function(l){return {titulo:l[iT]||'',url:iU>=0?l[iU]||'':'',status:l[iS]||'',labels:iL>=0?l[iL]||'':'',repo:iR>=0?l[iR]||'':'',autor:iA>=0?l[iA]||'':'',responsaveis:iP>=0?l[iP]||'':''};});
+    try{var j=await api('POST',{itens:impItens,coluna:$('imp-col').value,salvarCards:true},'?acao=importar-github');cbDados=null;
+      j=await api('POST',{itens:impItens,coluna:$('imp-col').value},'?acao=importar-github');
+      var novos=j.itens.filter(function(x){return !x.ja}),ja=j.itens.length-novos.length;
+      var cont={};impItens.forEach(function(x){var k=x.status||'(sem status)';cont[k]=(cont[k]||0)+1;});
+      var resumo='<p style="margin:0 0 8px;font-size:.85rem;color:var(--muted)">No arquivo: '+Object.keys(cont).map(function(k){return esc(k)+' <b>'+cont[k]+'</b>';}).join(' · ')+' (total '+impItens.length+')</p>';
+      $('imp-prev').innerHTML=resumo+'<p style="margin:0 0 8px"><b>'+j.itens.length+'</b> card(s) em <b>'+esc(j.coluna)+'</b> na planilha · <b>'+novos.length+'</b> novo(s) para publicar'+(ja?' · '+ja+' já publicado(s)':'')+'.</p>'+
+        (j.itens.length?'<ul style="margin:0;padding-left:18px">'+j.itens.map(function(x){return '<li style="margin:3px 0'+(x.ja?';opacity:.55':'')+'">'+(x.ja?'✔️ já publicado · ':'🆕 ')+esc(x.titulo)+(x.numero?' <span style="opacity:.7">#'+x.numero+'</span>':'')+'</li>';}).join('')+'</ul>':'<p class="vazio">Nenhum card nessa coluna.</p>');
+      $('imp-pub').disabled=!novos.length;$('imp-pub').textContent=novos.length?'Publicar '+novos.length+' novidade(s)':'Publicar';
+    }catch(e){if(e.message!=='login')$('imp-prev').innerHTML='<p class="vazio">'+esc(e.message)+'</p>';}
+  }
+  $('gh-imp').onclick=function(){if(!(eu&&eu.admin)){toast('Só administradores importam cards.');return;}$('imp-arq').value='';$('imp-prev').innerHTML='';$('imp-pub').disabled=true;$('imp-pub').textContent='Publicar';try{$('d-imp').showModal();}catch(e){$('d-imp').setAttribute('open','');}};
+  $('imp-fechar').onclick=function(){try{$('d-imp').close();}catch(e){$('d-imp').removeAttribute('open');}};
+  $('imp-arq').addEventListener('change',impPrevia);$('imp-col').addEventListener('change',impPrevia);
+  $('imp-pub').onclick=async function(){this.disabled=true;
+    try{var j=await api('POST',{itens:impItens,coluna:$('imp-col').value,publicar:true},'?acao=importar-github');var n=j.itens.filter(function(x){return x.publicado}).length;
+      toast(n?n+' novidade(s) publicada(s)!':'Nada novo para publicar.');$('imp-fechar').onclick();carregar();}
+    catch(e){if(e.message!=='login')toast(e.message);this.disabled=false;}};
+
+  // ---- aba Cards ----
+  var cbLogado=false,cbNomes=[],cbDados=null,cbInfo=null,cbBuscaTexto=false,cbTextoRes=null,cbTextoQ='',cbCol='';
+  try{cbCol=localStorage.getItem('cb-col')||'';}catch(e){}
+  // colunas do quadro, na ordem do GitHub (aparecem todas, mesmo as vazias)
+  var GRUPOS=[
+    {nome:'Pendências',al:['pendencias','pendencia','pendente','pendentes','pending issues','pending','aguardando informacao','aguardando informacoes']},
+    {nome:'Ticket',al:['ticket','tickets','chamado','chamados']},
+    {nome:'A fazer',al:['a fazer','to do','todo','fazer','backlog','nao iniciado','novo']},
+    {nome:'Observação',al:['observacao','observation','em observacao']},
+    {nome:'Em andamento',al:['em andamento','in progress','andamento','fazendo','iniciado']},
+    {nome:'Homologação',al:['homologacao','approval','em homologacao','teste','testes']},
+    {nome:'Beta',al:['beta']},
+    {nome:'Produção',al:['producao','production','em producao']},
+    {nome:'Concluído',al:['concluido','completed','done','finalizado','concluida']}
+  ];
+  function grupoDe(nome){var x=semAc(nome);for(var i=0;i<GRUPOS.length;i++)if(GRUPOS[i].al.indexOf(x)>=0)return i;return -1;}
+  function listaColunas(cols,oficiais){
+    // oficiais: nomes vindos do GitHub (ordem certa); senão usa a lista padrão + nomes que aparecerem nos cards
+    var nomes=[];
+    if(oficiais&&oficiais.length)nomes=oficiais.slice();
+    else{GRUPOS.forEach(function(g){var achou=Object.keys(cols).find(function(n){return grupoDe(n)===GRUPOS.indexOf(g);});nomes.push(achou||g.nome);});}
+    Object.keys(cols).forEach(function(n){if(nomes.indexOf(n)<0)nomes.push(n);});
+    return nomes;
+  }
+  function semAc(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+  // cards de sugestão (etiqueta "Sugestão" ou título começando com Sugestão) ficam numa categoria só deles, separados dos bugs
+  var SUG='Sugestão';
+  function ehSug(c){return (c.l||[]).some(function(x){return /^sugest/.test(semAc(x));})||/^[\s\[\(]*sugest/.test(semAc(c.t));}
+  function stCls(st){if(/^sugest/.test(semAc(st)))return 'cg10';var g=grupoDe(st);if(g<0){var x=semAc(st);g=/beta/.test(x)?6:/produ/.test(x)?7:/conclu|done|complet/.test(x)?8:/homolog|approv/.test(x)?5:/andamento|progress/.test(x)?4:/observ/.test(x)?3:/fazer|todo|to do/.test(x)?2:/ticket/.test(x)?1:/pend/.test(x)?0:9;}return 'cg'+g;}
+  function abaSel(qual){if(qual!=='cards'&&!(eu&&eu.admin))qual='cards';var c=qual==='cards';document.body.classList.toggle('modo-cards',c);$('aba-nov').setAttribute('aria-selected',String(!c));$('aba-cards').setAttribute('aria-selected',String(c));
+    $('v-cards').hidden=!c;$('app').hidden=c;$('v-cards').style.display=c?'contents':'none';$('app').style.display=c?'none':'contents';
+    try{localStorage.setItem('nov-aba',qual);}catch(e){} if(c)cbCarregar();}
+  $('aba-nov').onclick=function(){abaSel('nov');};$('aba-cards').onclick=function(){abaSel('cards');};
+  async function cbCarregar(forcar){
+    if(cbDados&&!forcar){cbRender();return;}
+    $('cb-res').innerHTML='<p class="vazio">Carregando cards…</p>';
+    try{var r=await fetch('/api/github-projeto?acao=cards',{headers:token?{'Authorization':'Bearer '+token}:{},cache:'no-store'});var j=await r.json();
+      if(!r.ok)throw new Error(j.erro||'Erro');
+      cbDados=j.cards||[];cbDados.forEach(function(c){if(ehSug(c)&&c.s!==SUG){c.so=c.s;c.s=SUG;}});cbInfo=j.info;cbBuscaTexto=!!j.buscaTexto;cbLogado=!!j.logado;
+      var cols={};cbDados.forEach(function(c){if(c.s)cols[c.s]=(cols[c.s]||0)+1;});
+      var nomes=listaColunas(cols,cbInfo&&cbInfo.colunas).filter(function(n){return n!==SUG;}).concat([SUG]);cbNomes=nomes;
+      $('cb-col').innerHTML='<option value="">Todas as colunas ('+cbDados.length+')</option>'+nomes.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+' ('+(cols[n]||0)+')</option>';}).join('');
+      $('cb-cols').innerHTML=['<button type="button" data-col="" aria-pressed="'+(!cbCol)+'">Todas · '+cbDados.length+'</button>'].concat(nomes.map(function(n){return '<button type="button" class="'+stCls(n)+'" data-col="'+esc(n)+'" aria-pressed="'+(cbCol===n)+'"><span class="cb-dot"></span>'+esc(n)+' · '+(cols[n]||0)+'</button>';})).join('');
+      if(cbCol&&nomes.indexOf(cbCol)<0)cbCol='';$('cb-col').value=cbCol;
+      var adm=!!(eu&&eu.admin);
+      $('cb-info').innerHTML=cbInfo?('Lista de cards '+(cbInfo.fonte==='automático'?'atualizada automaticamente pelo GitHub':'da última planilha importada')+' em '+quando(cbInfo.quando)+'.'+(cbInfo.fonte!=='automático'&&adm?' Para atualizar, use <b>📥 Importar do GitHub</b> (aba Novidades) com a planilha nova.':'')+(cbBuscaTexto?'':' A busca por e-mail e telefone do cliente funciona quando a ligação automática com o GitHub estiver ativa.')):'';
+      cbRender();
+    }catch(e){$('cb-res').innerHTML='<p class="vazio">Não foi possível carregar os cards: '+esc(e.message)+'</p>';}
+  }
+  function pareceContato(q){return /@/.test(q)||q.replace(/\D/g,'').length>=8;}
+  function cardHtml(c){
+    return '<article class="cb-item '+stCls(c.s)+'"><div class="cb-top">'+(c.n?'<span class="cb-num">#'+c.n+'</span>':'')+(c.s?'<span class="cb-st">'+esc(c.s)+(c.so?' · '+esc(c.so):'')+'</span>':'')+'</div>'+
+      '<h3>'+(c.u?'<a href="'+esc(c.u)+'" target="_blank" rel="noopener">':'')+esc(c.t)+(c.u?'</a>':'')+'</h3>'+
+      ((c.l||[]).length?'<div class="cb-tags">'+(c.l||[]).map(function(x){return '<span'+(/bug/i.test(x)?' class="bug"':'')+'>'+esc(x)+'</span>';}).join('')+'</div>':'')+
+      '<div class="cb-meta">'+[c.a?'👤 Aberto por <b>'+esc(c.a)+'</b>':'',(c.p&&c.p.length)?'🙋 '+esc(c.p.join(', ')):'',c.c?'📅 '+new Date(c.c).toLocaleDateString('pt-BR'):'',c.u?'<a href="'+esc(c.u)+'" target="_blank" rel="noopener">Abrir no GitHub ↗</a>':''].filter(Boolean).join('<span class="sep">·</span>')+'</div></article>';
+  }
+
+  function cbRender(){
+    if(!cbDados)return;var q=$('cb-q').value.trim(),qs=semAc(q),num=(q.match(/^#?\s*(\d{1,6})$/)||[])[1];
+    var lista=cbDados.filter(function(c){
+      if(cbCol&&c.s!==cbCol)return false;if(!q)return true;
+      if(num&&String(c.n)===num)return true;
+      return semAc([c.t,c.a,(c.p||[]).join(' '),(c.l||[]).join(' '),c.n?'#'+c.n:''].join(' ')).indexOf(qs)>=0;
+    }).sort(function(a,b){return String(b.m||b.c||'').localeCompare(String(a.m||a.c||''))||(b.n-a.n);});
+    var extra='';
+    if(q&&pareceContato(q)){
+      if(!cbBuscaTexto)extra='<p class="hint" style="margin:0 0 10px">🔎 Para buscar pelo <b>e-mail ou telefone do cliente</b> (que ficam dentro do texto do card), a ligação automática com o GitHub precisa estar ativa (token aprovado).</p>';
+      else if(!cbLogado)extra='<p class="hint" style="margin:0 0 10px">🔎 Para buscar pelo <b>e-mail ou telefone do cliente</b>, entre com seu login da equipe (botão Entrar no topo).</p>';
+      else if(cbTextoQ!==q){extra='<p class="hint" style="margin:0 0 10px">🔎 Procurando no texto dos cards do GitHub…</p>';cbTexto(q);}
+      else if(cbTextoRes){var achou=cbTextoRes.map(function(x){var c=cbDados.find(function(d){return d.u&&d.u.toLowerCase()===x.u.toLowerCase()})||{t:x.t,n:x.n,u:x.u,a:x.a,s:x.estado==='closed'?'Fechado':'',l:[]};return c;}).filter(function(c){return !cbCol||c.s===cbCol;});
+        extra='<p class="hint" style="margin:0 0 6px">🔎 <b>'+achou.length+'</b> card(s) com "'+esc(q)+'" no texto:</p><div class="cb-grade">'+achou.map(cardHtml).join('')+'</div>'+(lista.length?'<hr style="border:0;border-top:1px dashed var(--line);margin:10px 0">':'');}
+    }
+    var corpo='';
+    if(lista.length&&!cbCol){
+      // "Todas": separado por coluna, na ordem do quadro
+      var porCol={};lista.forEach(function(c){(porCol[c.s||'Sem coluna']=porCol[c.s||'Sem coluna']||[]).push(c);});
+      var ordem=cbNomes.filter(function(n){return porCol[n];}).concat(Object.keys(porCol).filter(function(n){return cbNomes.indexOf(n)<0;}));
+      corpo='<p class="hint" style="margin:0 0 6px"><b>'+lista.length+'</b> card(s)'+(q?' para "'+esc(q)+'"':'')+', separados por coluna</p>'+
+        ordem.map(function(n){var it=porCol[n];return '<section class="cb-grupo '+stCls(n)+'"><h3 class="cb-gtit"><span class="cb-dot"></span>'+esc(n)+' <small>'+it.length+' card(s)</small></h3><div class="cb-grade">'+it.slice(0,100).map(cardHtml).join('')+'</div>'+(it.length>100?'<p class="hint">Mostrando 100 de '+it.length+'. Clique na coluna acima para ver todos.</p>':'')+'</section>';}).join('');
+    } else if(lista.length){
+      corpo='<p class="hint" style="margin:0 0 6px"><b>'+lista.length+'</b> card(s)'+(cbCol?' em <b>'+esc(cbCol)+'</b>':'')+(q?' para "'+esc(q)+'"':'')+'</p><div class="cb-grade">'+lista.slice(0,300).map(cardHtml).join('')+'</div>'+(lista.length>300?'<p class="hint">Mostrando os 300 mais recentes. Refine a pesquisa.</p>':'');
+    }
+    $('cb-res').innerHTML=extra+(lista.length?corpo:(extra?'':'<p class="vazio">'+(cbDados.length?(cbCol?'Nenhum card em <b>'+esc(cbCol)+'</b>'+(q?' para essa pesquisa':'')+'.':'Nenhum card encontrado.'):(eu&&eu.admin?'Nenhum card carregado ainda. Use <b>📥 Importar do GitHub</b> na aba Novidades (ou ative a ligação automática).':'Nenhum card carregado ainda. Peça a um administrador para atualizar a lista de cards.'))+'</p>'));
+  }
+  var cbT=null;
+  function cbTexto(q){clearTimeout(cbT);cbT=setTimeout(async function(){
+    try{var r=await fetch('/api/github-projeto?acao=buscar-texto&q='+encodeURIComponent(q),{headers:{'Authorization':'Bearer '+token},cache:'no-store'});var j=await r.json();
+      cbTextoQ=q;cbTextoRes=j.ok?j.itens:[];if(!j.ok&&j.erro)toast(j.erro);cbRender();}catch(e){}},500);}
+  $('cb-q').addEventListener('input',cbRender);
+  function cbColSet(v){cbCol=v;try{localStorage.setItem('cb-col',cbCol);}catch(x){}$('cb-col').value=v;
+    document.querySelectorAll('#cb-cols [data-col]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.col===v));});cbRender();}
+  $('cb-col').addEventListener('change',function(){cbColSet(this.value);});
+  $('cb-cols').addEventListener('click',function(e){var b=e.target.closest('[data-col]');if(b)cbColSet(b.dataset.col);});
+
+  $('gh-sinc').onclick=async function(){this.disabled=true;var j=await ghSinc(true);this.disabled=false;
+    if(j.ok===false&&j.erro)toast(j.erro);else if(j.primeira)toast('Ligado! Primeira leitura feita ('+j.cards+' cards). A partir de agora, cards que mudarem de coluna para a configurada viram novidade.');else toast(j.novas?j.novas+' novidade(s) do GitHub publicada(s).':'Nenhum card novo na coluna configurada.');
+    carregar();};
+  function filtros(){
+    $('filtros').innerHTML=['Todas'].concat(cats).map(function(c){return '<button type="button" data-c="'+c+'" aria-pressed="'+(c===filtro)+'">'+c+'</button>'}).join('')+'<input type="search" id="busca" placeholder="Buscar nas novidades…" aria-label="Buscar">';
+    $('busca').addEventListener('input',function(){busca=this.value.toLowerCase();render();});
+  }
+  function render(){
+    var itens=lista.filter(function(n){return (filtro==='Todas'||n.categoria===filtro)&&(!busca||(n.titulo+' '+n.texto).toLowerCase().indexOf(busca)>=0);});
+    var hoje=diaBR(Date.now()), ontem=diaBR(Date.now()-86400e3), ultimoGrupo=null;
+    itens=itens.slice().sort(function(a,b){return (b.fixada?1:0)-(a.fixada?1:0)||b.criadoEm-a.criadoEm;});
+    $('lista').innerHTML=itens.map(function(n){
+      var g=n.fixada?'fix':diaBR(n.criadoEm), cab='';
+      if(g!==ultimoGrupo){ultimoGrupo=g;
+        var rot=g==='fix'?'📌 Fixadas':(g===hoje?'Hoje':g===ontem?'Ontem':'')+(g===hoje||g===ontem?' · ':'')+nomeDia(n.criadoEm);
+        cab='<h2 class="dia-cab">'+rot+'</h2>';}
+      return cab+postHtml(n);
+    }).join('')||'';
+    if(!itens.length)$('lista').innerHTML='<section class="card"><p class="vazio">'+(lista.length?'Nenhuma novidade com esse filtro.':(eu&&eu.admin?'Nenhuma novidade publicada ainda. Publique a primeira!':'Nenhuma novidade publicada ainda.'))+'</p></section>';
+  }
+  function diaBR(ms){return new Date(ms-3*3600e3).toISOString().slice(0,10);}
+  function nomeDia(ms){var t=new Date(ms).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1);}
+  function hora(ms){return new Date(ms).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});}
+  function postHtml(n){
+    {
+      var pode=!!(eu&&eu.admin), nova=ultimaVisita&&n.criadoEm>ultimaVisita&&n.autorUsuario!==(eu&&eu.usuario);
+      return '<article class="card post'+(n.fixada?' fix':'')+'" data-id="'+n.id+'"><div class="topo"><span class="cat '+esc(n.categoria)+'">'+esc(n.categoria)+'</span>'+(n.fixada?'<span class="selo">📌 Fixada</span>':'')+(nova?'<span class="selo">Nova</span>':'')+'<h3>'+esc(n.titulo)+'</h3><span class="meta">'+esc(n.autor)+' · '+(n.fixada?quando(n.criadoEm):hora(n.criadoEm))+(n.editadoEm?' · editada':'')+'</span></div>'+
+        '<div class="txt" title="Clique para ver tudo">'+linkify(n.texto)+'</div>'+
+        (pode?'<div class="acoes">'+'<button type="button" data-a="editar" data-id="'+n.id+'">Editar</button>'+(eu.admin?'<button type="button" data-a="fixar" data-id="'+n.id+'">'+(n.fixada?'Desafixar':'📌 Fixar no topo')+'</button>':'')+'<button type="button" data-a="excluir" data-id="'+n.id+'">Excluir</button>'+'</div>':'')+
+        '</article>';
+    }
+  }
+  $('filtros').addEventListener('click',function(e){var b=e.target.closest('button[data-c]');if(!b)return;filtro=b.dataset.c;$('filtros').querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});render();});
+  $('lista').addEventListener('click',async function(e){
+    var tx=e.target.closest('.txt');if(tx&&!e.target.closest('a')){tx.closest('.post').classList.toggle('aberta');return;}
+    var b=e.target.closest('button[data-a]');if(!b)return;var n=lista.find(function(x){return x.id===b.dataset.id});if(!n)return;
+    try{
+      if(b.dataset.a==='editar'){editando=n.id;$('p-titulo').value=n.titulo;$('p-cat').value=n.categoria;$('p-texto').value=n.texto;$('form-tit').textContent='Editar novidade';$('p-enviar').textContent='Salvar alterações';$('p-cancelar').hidden=false;window.scrollTo({top:0,behavior:'smooth'});$('p-titulo').focus();return;}
+      if(b.dataset.a==='fixar'){await api('PATCH',{id:n.id,fixada:!n.fixada});toast(n.fixada?'Desafixada.':'Fixada no topo.');}
+      if(b.dataset.a==='excluir'){if(!confirm('Excluir a novidade "'+n.titulo+'"?'))return;await api('DELETE',null,'?id='+encodeURIComponent(n.id));toast('Excluída.');}
+      carregar();
+    }catch(err){if(err.message!=='login')toast(err.message);}
+  });
+  function limpaForm(){editando=null;$('f-post').reset();$('p-cat').value='Aviso';$('form-tit').textContent='Publicar novidade';$('p-enviar').textContent='Publicar';$('p-cancelar').hidden=true;$('p-msg').textContent='';}
+  $('p-cancelar').onclick=limpaForm;
+  $('f-post').addEventListener('submit',async function(e){
+    e.preventDefault();$('p-msg').textContent='';
+    var dados={titulo:$('p-titulo').value,categoria:$('p-cat').value,texto:$('p-texto').value};
+    $('p-enviar').disabled=true;
+    try{
+      if(editando){dados.id=editando;await api('PATCH',dados);toast('Novidade atualizada.');}
+      else{await api('POST',dados);toast('Novidade publicada!');}
+      limpaForm();carregar();
+    }catch(err){if(err.message!=='login')$('p-msg').textContent=err.message;}
+    finally{$('p-enviar').disabled=false;}
+  });
+  $('f-entrar').addEventListener('submit',async function(e){
+    e.preventDefault();$('auth-msg').textContent='';
+    try{
+      var r=await fetch('/api/implantacao?acao=entrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:$('e-user').value,senha:$('e-pass').value})});
+      var j=await r.json().catch(function(){return {}});
+      if(!r.ok)throw new Error(j.erro||'Não foi possível entrar.');
+      guardaToken(j.token);$('e-pass').value='';escondeLogin();if(!j.admin){toast('Esse login não é de administrador. Só administradores publicam novidades.');}carregar();
+    }catch(err){$('auth-msg').textContent=err.message;}
+  });
+  $('sair').onclick=function(){guardaToken('');estado(null);render();toast('Você saiu.');};
+  $('abrir-login').onclick=mostraLogin; $('fechar-login').onclick=escondeLogin;
+  carregar();
+})();
+</script>
+<script src="login.js" defer></script>
+<script src="alertas.js" defer></script>
+<script src="glass.js" defer></script>
+<script src="transferencias.js" defer></script>
+</body>
+</html>
