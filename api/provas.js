@@ -53,7 +53,7 @@ module.exports = async function handler(req, res) {
       const minhas = (await lerAtrib()).filter((a) => a.usuario === eu.usuario);
       const n = minhas.filter((a) => a.status === 'pendente').length;
       const resultados = minhas.filter((a) => a.liberada && !a.vistaEm).length; // resultado liberado que a pessoa ainda não abriu
-      return res.status(200).json({ pendentes: n, resultados, admin: !!eu.admin });
+      return res.status(200).json({ total: minhas.length, pendentes: n, resultados, admin: !!eu.admin });
     }
 
     // ---------- lista: admin vê tudo; usuário vê as dele ----------
