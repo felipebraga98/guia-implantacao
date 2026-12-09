@@ -118,6 +118,12 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
 </style>
 <link rel="stylesheet" href="glass.css">
 <style>
+.cb-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.cb-cab h2{margin:0}
+.cb-abrir{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font:800 .92rem var(--f-body);color:#fff;padding:10px 18px;border-radius:999px;
+  background:linear-gradient(180deg,#2bd06a,#00a63e);border:1px solid rgba(255,255,255,.7);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.08),0 6px 16px rgba(0,120,45,.35);transition:transform .25s cubic-bezier(.2,.9,.25,1.15),box-shadow .25s}
+.cb-abrir:hover{transform:translateY(-2px);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),0 10px 22px rgba(0,120,45,.45)}
+.cb-abrir:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 /* ===== Liquid Glass (estilo iOS) nos cards do GitHub ===== */
 /* a caixa de resultados fica mais transparente para os cards "flutuarem" sobre o fundo */
 #cb-res.card{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08))!important;border-color:rgba(255,255,255,.45)!important}
@@ -196,7 +202,8 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
 
   <div id="v-cards" style="display:contents">
     <section class="card">
-      <h2>🗒️ Cards do GitHub</h2>
+      <div class="cb-cab"><h2>🗒️ Cards do GitHub</h2>
+        <a class="cb-abrir" href="https://n8n.whatsmenu.com.br/form/ee3d1e27-27d2-4833-a57e-77828c91b756" target="_blank" rel="noopener noreferrer">➕ Abrir card</a></div>
       <div class="cb-barra">
         <label>Pesquisar<input id="cb-q" type="search" placeholder="Nome do card, #número, quem abriu, e-mail ou telefone do cliente"></label>
         <label>Coluna<select id="cb-col"><option value="">Todas as colunas</option></select></label>
