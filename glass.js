@@ -28,7 +28,7 @@
 
     // 2) reflexo que segue o mouse
     if (semMov || document.documentElement.classList.contains('lg-leve')) return;
-    var SEL = '.hs-tile,nav.steps a,nav.steps details.flow>summary,#iawm-btn,#rq-btn,#vz-b';
+    var SEL = '.hs-tile,nav.steps a,nav.steps details.flow>summary,#iawm-btn,#rq-btn,#vz-b,.cb-item';
     var alvo = null, px = 0, py = 0, pend = false;
     function pinta() {
       pend = false; if (!alvo) return;

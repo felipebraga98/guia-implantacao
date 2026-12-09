@@ -117,6 +117,55 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
 .me #me-nome,.me #sair,#me{display:none!important}
 </style>
 <link rel="stylesheet" href="glass.css">
+<style>
+/* ===== Liquid Glass (estilo iOS) nos cards do GitHub ===== */
+/* a caixa de resultados fica mais transparente para os cards "flutuarem" sobre o fundo */
+#cb-res.card{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08))!important;border-color:rgba(255,255,255,.45)!important}
+#cb-res > .hint{color:#fff;text-shadow:0 1px 2px rgba(0,40,15,.35)}#cb-res > .hint b{color:#fff}
+.cb-item{
+  --mx:30%;--my:-30%;
+  position:relative;overflow:hidden;isolation:isolate;
+  border:1px solid rgba(255,255,255,.75);border-left:1px solid rgba(255,255,255,.75);border-radius:22px;padding:14px 16px 12px 20px;
+  background:
+    radial-gradient(240px circle at var(--mx) var(--my),rgba(255,255,255,.75),rgba(255,255,255,0) 60%),
+    linear-gradient(145deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.38) 45%,rgba(255,255,255,.30) 70%,rgba(255,255,255,.55) 100%),
+    color-mix(in srgb,var(--cs,#fff) 35%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 1px 0 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.18),
+    0 1px 1px rgba(0,40,15,.08),0 8px 20px rgba(0,50,20,.14),0 20px 40px rgba(0,50,20,.10);
+  transition:transform .35s cubic-bezier(.2,.9,.25,1.15),box-shadow .35s;
+}
+/* faixa de cor da coluna: uma "gota" de vidro colorido na lateral */
+.cb-item::before{content:"";position:absolute;left:7px;top:14px;bottom:14px;width:5px;border-radius:99px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c,#94a3b8) 70%,#fff),var(--c,#94a3b8));
+  box-shadow:0 0 10px color-mix(in srgb,var(--c,#94a3b8) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.6)}
+/* brilho especular no topo, como o reflexo do vidro */
+.cb-item::after{content:"";position:absolute;inset:0 0 auto 0;height:46%;border-radius:22px 22px 60% 60%/22px 22px 24px 24px;pointer-events:none;z-index:-1;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0))}
+.cb-item:hover{transform:translateY(-3px) scale(1.01);
+  box-shadow:inset 0 1.5px 0 #fff,inset 1px 0 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.25),
+    0 2px 2px rgba(0,40,15,.10),0 14px 28px rgba(0,50,20,.20),0 30px 60px color-mix(in srgb,var(--c,#00a63e) 22%,transparent)}
+.cb-num{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff;color:#3d5246}
+.cb-st{background:color-mix(in srgb,var(--cs) 70%,rgba(255,255,255,.4));border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 6px color-mix(in srgb,var(--c) 18%,transparent)}
+.cb-tags span{background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9);color:#3d5246}
+.cb-tags .bug{background:rgba(254,226,226,.75);border-color:rgba(255,255,255,.8);color:#991b1b}
+.cb-meta{border-top:1px solid rgba(255,255,255,.65)}
+/* título de cada grupo e chips das colunas também em vidro */
+.cb-gtit{border:1px solid rgba(255,255,255,.75);border-left:1px solid rgba(255,255,255,.75);border-radius:18px;
+  background:linear-gradient(145deg,rgba(255,255,255,.7),rgba(255,255,255,.35)),color-mix(in srgb,var(--cs) 55%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.2),0 6px 16px rgba(0,50,20,.12)}
+.cb-gtit .cb-dot{box-shadow:0 0 8px var(--c)}
+.cb-cols button{background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.45));border:1px solid rgba(255,255,255,.85);
+  box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(0,50,20,.10);transition:transform .25s cubic-bezier(.2,.9,.25,1.15)}
+.cb-cols button:hover{transform:translateY(-1px)}
+.cb-cols button[aria-pressed="true"]{background:linear-gradient(180deg,color-mix(in srgb,var(--c,#00a63e) 75%,#fff),var(--c,#00a63e))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 14px color-mix(in srgb,var(--c,#00a63e) 45%,transparent)}
+/* computador mais fraco (modo leve) ou quem pediu menos transparência: sem desfoque */
+.lg-leve .cb-item,.lg-leve .cb-gtit{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(255,255,255,.78))}
+@media (prefers-reduced-transparency:reduce){.cb-item,.cb-gtit{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
+@media (prefers-reduced-motion:reduce){.cb-item,.cb-cols button{transition:none}.cb-item:hover{transform:none}}
+</style>
 </head>
 <body class="modo-cards">
 <div class="wrap">
@@ -275,9 +324,10 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
     impItens=linhas.slice(1).map(function(l){return {titulo:l[iT]||'',url:iU>=0?l[iU]||'':'',status:l[iS]||'',labels:iL>=0?l[iL]||'':'',repo:iR>=0?l[iR]||'':'',autor:iA>=0?l[iA]||'':'',responsaveis:iP>=0?l[iP]||'':''};});
     if(!impTipoMexido)$('imp-tipo').value=/sugest/i.test(f.name)?'sugestoes':'bugs';
     var sugT=$('imp-tipo').value==='sugestoes';$('imp-col-l').hidden=sugT;
-    if(sugT){try{var js=await api('POST',{itens:impItens,tipo:'sugestoes',salvarCards:true},'?acao=importar-github');cbDados=null;
-        $('imp-prev').innerHTML='<p style="margin:0">✅ <b>'+js.total+'</b> sugestão(ões) importada(s). Todas aparecem na categoria <b>Sugestão</b> da aba Cards (a lista de sugestões anterior foi trocada por esta).</p>';$('imp-pub').disabled=true;$('imp-pub').textContent='Publicar';
-      }catch(e){if(e.message!=='login')$('imp-prev').innerHTML='<p class="vazio">'+esc(e.message)+'</p>';}return;}
+    if(sugT){var nv=impItens.filter(function(x){return x.titulo}).length;
+      $('imp-prev').innerHTML=(/bug/i.test(f.name)?'<p style="margin:0 0 8px;background:#fff3dc;color:#9a5b00;border-radius:8px;padding:8px 10px;font-weight:600">⚠️ O nome do arquivo parece ser do quadro de <b>Bugs</b> ('+esc(f.name)+'). Confira se é mesmo o arquivo de sugestões antes de importar.</p>':'')+
+        '<p style="margin:0">💡 <b>'+nv+'</b> card(s) no arquivo. Ao clicar em <b>Importar sugestões</b>, todos vão para a categoria <b>Sugestão</b> da aba Cards (a lista de sugestões anterior é trocada por esta).</p>';
+      $('imp-pub').disabled=!nv;$('imp-pub').textContent=nv?'Importar '+nv+' sugestão(ões)':'Importar sugestões';return;}
     try{var j=await api('POST',{itens:impItens,coluna:$('imp-col').value,tipo:'bugs',salvarCards:true},'?acao=importar-github');cbDados=null;
       j=await api('POST',{itens:impItens,coluna:$('imp-col').value},'?acao=importar-github');
       var novos=j.itens.filter(function(x){return !x.ja}),ja=j.itens.length-novos.length;
@@ -294,6 +344,10 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
   $('imp-arq').addEventListener('change',function(){impTipoMexido=false;impPrevia();});$('imp-col').addEventListener('change',impPrevia);
   $('imp-tipo').addEventListener('change',function(){impTipoMexido=true;impPrevia();});
   $('imp-pub').onclick=async function(){this.disabled=true;
+    if($('imp-tipo').value==='sugestoes'){
+      try{var js=await api('POST',{itens:impItens,tipo:'sugestoes',salvarCards:true},'?acao=importar-github');cbDados=null;
+        toast('✅ '+js.total+' sugestão(ões) importada(s) para a categoria Sugestão.');$('imp-fechar').onclick();abaSel('cards');cbColSet('Sugestão');}
+      catch(e){if(e.message!=='login')toast(e.message);this.disabled=false;}return;}
     try{var j=await api('POST',{itens:impItens,coluna:$('imp-col').value,publicar:true},'?acao=importar-github');var n=j.itens.filter(function(x){return x.publicado}).length;
       toast(n?n+' novidade(s) publicada(s)!':'Nada novo para publicar.');$('imp-fechar').onclick();carregar();}
     catch(e){if(e.message!=='login')toast(e.message);this.disabled=false;}};
