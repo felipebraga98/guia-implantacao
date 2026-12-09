@@ -78,6 +78,27 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
 .log{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:.9rem}
 .log li{display:flex;gap:10px}.log time{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--forest);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:50;max-width:calc(100vw - 32px)}
+.ia-linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.ia-st{font-weight:800;font-size:1.05rem}.ia-st.on{color:var(--green-deep)}.ia-st.off{color:var(--bad)}
+.sw{position:relative;width:62px;height:34px;border-radius:999px;border:0;background:#c9d6cd;cursor:pointer;transition:background .2s;flex:0 0 auto}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.sw[aria-checked="true"]{background:var(--green)}.sw[aria-checked="true"]::after{left:32px}
+.pv-grid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,1.4fr) auto;gap:12px;align-items:end}
+.pv-us{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;max-height:180px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:2px 10px;background:#fff}
+.pv-us label{flex-direction:row;align-items:center;gap:7px;color:var(--ink);font-weight:600;font-size:.88rem;padding:3px 0;cursor:pointer}
+.pv-us-tit{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:.85rem;color:var(--green-deep);margin-bottom:4px}
+.pv-us-tit button{font:700 .75rem var(--f-body);border:0;background:none;color:var(--blue);cursor:pointer;padding:0}
+.t-resp{background:var(--green-soft);color:var(--green-deep)}
+.nota{font:800 1rem var(--f-display);font-variant-numeric:tabular-nums}
+#d-prova{max-width:min(820px,calc(100vw - 24px))}
+#d-prova .corpo{padding:22px;display:grid;gap:12px;max-height:80vh;overflow:auto}
+.q{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.q .tema{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:var(--muted)}
+.q p{margin:4px 0 8px;font-weight:700}
+.q ol{margin:0;padding-left:22px;display:grid;gap:3px;font-size:.92rem}
+.q li.certa{color:var(--green-deep);font-weight:700}.q li.errada{color:var(--bad);text-decoration:line-through}
+.q .exp{margin:8px 0 0;font-size:.88rem;color:var(--muted);background:#f6faf7;border-radius:8px;padding:8px 10px}
+@media (max-width:800px){.pv-grid{grid-template-columns:1fr}}
 @media (max-width:680px){.auth form{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="glass.css">
@@ -118,6 +139,26 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
     <section class="card">
       <div class="tbl"><table><thead><tr><th>Pessoa</th><th>Usuário</th><th>E-mail</th><th>Último acesso</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="tbody"></tbody></table></div>
     </section>
+    <section class="card" id="c-ia">
+      <div class="ia-linha">
+        <div><h2 style="margin-bottom:4px">🤖 IA do guia</h2><span class="ia-st" id="ia-st">Carregando…</span>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:.9rem">Desligada, ninguém consegue fazer perguntas ao assistente até um administrador ligar de novo.</p></div>
+        <button type="button" class="sw" id="ia-sw" role="switch" aria-checked="false" aria-label="Ligar ou desligar a IA do guia" disabled></button>
+      </div>
+    </section>
+    <section class="card" id="c-provas">
+      <h2>📝 Provas da equipe</h2>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:.9rem">Escolha a prova e para quem enviar. A pessoa vê a prova no canto da tela (botão “📝 Provas”), responde uma vez só e a nota aparece aqui.</p>
+      <div class="pv-grid">
+        <label>Prova<select id="pv-prova"></select></label>
+        <div><div class="pv-us-tit"><span>Enviar para</span><button type="button" id="pv-todos">Marcar todos</button></div><div class="pv-us" id="pv-us"></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g" type="button" id="pv-ver">👁 Ver prova</button><button class="btn y" type="button" id="pv-enviar">Enviar prova</button></div>
+      </div>
+      <div class="barra" style="margin:18px 0 10px">
+        <label style="flex:0 0 auto;min-width:200px">Mostrar envios<select id="pv-filtro"><option value="">Todos</option><option value="pendente">Aguardando resposta</option><option value="respondida">Respondidas</option></select></label>
+      </div>
+      <div class="tbl"><table><thead><tr><th>Pessoa</th><th>Prova</th><th>Enviada</th><th>Situação</th><th>Nota</th><th>Ações</th></tr></thead><tbody id="pv-tbody"></tbody></table></div>
+    </section>
     <section class="card">
       <h2>Últimas alterações em contas</h2>
       <ul class="log" id="log"></ul>
@@ -148,6 +189,11 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
   <div class="linha"><button class="btn g" value="nao">Voltar</button><button class="btn" value="sim" id="dc-sim">Confirmar</button></div>
 </form></dialog>
 
+<dialog id="d-prova"><div class="corpo">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h2 id="dp-tit" style="margin:0;font:800 1.25rem var(--f-display)"></h2><div id="dp-sub" style="color:var(--muted);font-weight:600"></div></div><button class="btn g" type="button" id="dp-fechar">Fechar</button></div>
+  <div id="dp-q" style="display:grid;gap:10px"></div>
+</div></dialog>
+
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
 (function(){
@@ -171,8 +217,78 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
   }
   function tela(q){$('auth').hidden=q!=='auth';$('negado').hidden=q!=='negado';$('app').hidden=q!=='app';}
 
+
+  // ===== IA do guia + Provas (api/provas.js) =====
+  var pv={provas:[],usuarios:[],atrib:[]};
+  async function papi(method,acao,body,qs){
+    var r=await fetch('/api/provas?acao='+acao+(qs||''),{method:method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+    var j=await r.json().catch(function(){return {}});if(!r.ok)throw new Error(j.erro||('Erro '+r.status));return j;
+  }
+  function iaMostra(ativa){var sw=$('ia-sw');sw.disabled=false;sw.setAttribute('aria-checked',ativa?'true':'false');
+    $('ia-st').className='ia-st '+(ativa?'on':'off');$('ia-st').textContent=ativa?'Ligada — a equipe pode usar o assistente':'Desligada — o assistente não responde ninguém';}
+  async function iaCarrega(){try{iaMostra((await papi('GET','ia')).ativa);}catch(e){$('ia-st').textContent=e.message;}}
+  $('ia-sw').onclick=async function(){
+    var ligar=this.getAttribute('aria-checked')!=='true';
+    if(!(await confirma(ligar?'Ligar a IA do guia?':'Desligar a IA do guia?',ligar?'A equipe volta a conseguir fazer perguntas ao assistente.':'Ninguém da equipe vai conseguir usar o assistente até um administrador ligar de novo.',ligar?'Ligar':'Desligar')))return;
+    this.disabled=true;try{iaMostra((await papi('POST','ia',{ativa:ligar})).ativa);toast(ligar?'IA ligada.':'IA desligada.');}catch(e){toast(e.message);this.disabled=false;}
+  };
+  async function pvCarrega(){
+    try{var j=await papi('GET','lista');pv.provas=j.provas||[];pv.usuarios=j.usuarios||[];pv.atrib=j.atribuicoes||[];
+      var sel=$('pv-prova'),atual=sel.value;
+      sel.innerHTML=pv.provas.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.titulo)+' ('+p.total+' questões)</option>'}).join('');if(atual)sel.value=atual;
+      var marc={};[].forEach.call(document.querySelectorAll('#pv-us input:checked'),function(i){marc[i.value]=1});
+      $('pv-us').innerHTML=pv.usuarios.map(function(u){return '<label><input type="checkbox" value="'+esc(u.usuario)+'"'+(marc[u.usuario]?' checked':'')+'> '+esc(u.nome)+'</label>'}).join('')||'<small>Nenhum usuário ativo.</small>';
+      pvRender();
+    }catch(e){$('pv-tbody').innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>';}
+  }
+  function pvRender(){
+    var f=$('pv-filtro').value,l=pv.atrib.filter(function(a){return !f||a.status===f});
+    $('pv-tbody').innerHTML=l.map(function(a){
+      var resp=a.status==='respondida';
+      return '<tr><td><b>'+esc(a.nome)+'</b><small>'+esc(a.usuario)+'</small></td><td>'+esc(a.titulo)+'</td><td>'+esc(dataHora(a.enviadaEm))+'<small>por '+esc(a.enviadaPor)+'</small></td>'+
+        '<td>'+(resp?'<span class="tag t-resp">Respondida</span><small>'+esc(dataHora(a.respondidaEm))+'</small>':'<span class="tag t-pend">Aguardando</span>')+'</td>'+
+        '<td>'+(resp?'<span class="nota">'+a.acertos+'/'+a.total+'</span><small>'+Math.round(a.acertos*100/(a.total||1))+'%</small>':'—')+'</td>'+
+        '<td><div class="acoes">'+(resp?'<button type="button" data-pv="corr" data-id="'+esc(a.id)+'">Ver correção</button>':'')+'<button type="button" class="perigo" data-pv="apagar" data-id="'+esc(a.id)+'">'+(resp?'Apagar':'Cancelar envio')+'</button></div></td></tr>';
+    }).join('')||'<tr><td colspan="6">Nenhuma prova enviada ainda.</td></tr>';
+  }
+  $('pv-filtro').addEventListener('change',pvRender);
+  $('pv-todos').onclick=function(){var cx=document.querySelectorAll('#pv-us input'),todos=[].every.call(cx,function(i){return i.checked});[].forEach.call(cx,function(i){i.checked=!todos});this.textContent=todos?'Marcar todos':'Desmarcar todos';};
+  $('pv-enviar').onclick=async function(){
+    var p=pv.provas.find(function(x){return x.id===$('pv-prova').value});
+    var us=[].map.call(document.querySelectorAll('#pv-us input:checked'),function(i){return i.value});
+    if(!p)return toast('Escolha a prova.');if(!us.length)return toast('Marque pelo menos uma pessoa.');
+    var nomes=us.map(function(u){var x=pv.usuarios.find(function(y){return y.usuario===u});return x?x.nome:u});
+    if(!(await confirma('Enviar “'+p.titulo+'”?','Vai para: '+nomes.join(', ')+'.','Enviar')))return;
+    this.disabled=true;
+    try{var j=await papi('POST','enviar',{provaId:p.id,usuarios:us});
+      toast((j.enviados.length?'Prova enviada para '+j.enviados.join(', ')+'.':'')+(j.jaTinha.length?' Já estava pendente para: '+j.jaTinha.join(', ')+'.':''));
+      [].forEach.call(document.querySelectorAll('#pv-us input'),function(i){i.checked=false});await pvCarrega();
+    }catch(e){toast(e.message);}this.disabled=false;
+  };
+  function letra(i){return 'ABCDE'.charAt(i);}
+  function mostraQuestoes(tit,sub,qs){
+    $('dp-tit').textContent=tit;$('dp-sub').textContent=sub;
+    $('dp-q').innerHTML=qs.map(function(q,n){
+      var temMarc=typeof q.marcada==='number';
+      return '<div class="q"><div class="tema">'+(n+1)+' · '+esc(q.tema)+(temMarc?(q.marcada===q.certa?' · ✅ acertou':' · ❌ errou'):'')+'</div><p>'+esc(q.pergunta)+'</p><ol type="A">'+
+        q.opcoes.map(function(o,i){var c=i===q.certa?'certa':(temMarc&&i===q.marcada?'errada':'');return '<li class="'+c+'">'+esc(o)+(i===q.certa?' ✔':'')+(temMarc&&i===q.marcada?' ← marcou':'')+'</li>'}).join('')+'</ol>'+
+        (temMarc&&q.marcada<0?'<div class="exp">Deixou em branco.</div>':'')+'<div class="exp">💡 '+esc(q.explicacao)+'</div></div>';
+    }).join('');
+    $('d-prova').showModal();$('d-prova').querySelector('.corpo').scrollTop=0;
+  }
+  $('dp-fechar').onclick=function(){$('d-prova').close();};
+  $('pv-ver').onclick=async function(){
+    var id=$('pv-prova').value;if(!id)return;
+    try{var p=(await papi('GET','ver',null,'&id='+encodeURIComponent(id))).prova;mostraQuestoes(p.titulo,p.questoes.length+' questões · gabarito em verde (na prova, as alternativas aparecem embaralhadas)',p.questoes);}catch(e){toast(e.message);}
+  };
+  $('pv-tbody').addEventListener('click',async function(e){
+    var b=e.target.closest('button[data-pv]');if(!b)return;var a=pv.atrib.find(function(x){return x.id===b.dataset.id});if(!a)return;
+    if(b.dataset.pv==='corr'){try{var c=await papi('GET','correcao',null,'&id='+encodeURIComponent(a.id));mostraQuestoes(c.titulo+' — '+c.nome,'Nota: '+c.acertos+'/'+c.total+' · respondida em '+dataHora(c.respondidaEm),c.questoes);}catch(err){toast(err.message);}return;}
+    if(!(await confirma(a.status==='respondida'?'Apagar a prova respondida de '+a.nome+'?':'Cancelar o envio para '+a.nome+'?',a.status==='respondida'?'A nota e as respostas são apagadas e não dá para desfazer.':'A prova some da tela da pessoa.',a.status==='respondida'?'Apagar':'Cancelar envio')))return;
+    try{await papi('POST','apagar',{id:a.id});toast('Feito.');pvCarrega();}catch(err){toast(err.message);}
+  });
   async function carregar(){
-    try{var j=await api('GET','usuarios');usuarios=j.usuarios;eu=j.eu;tela('app');render();
+    try{var j=await api('GET','usuarios');usuarios=j.usuarios;eu=j.eu;tela('app');render();iaCarrega();pvCarrega();
       $('log').innerHTML=(j.log||[]).map(function(l){return '<li><time>'+esc(dataHora(l.quando))+'</time><span>'+esc(l.texto)+'</span></li>';}).join('')||'<li>Nenhuma alteração registrada.</li>';
     }catch(e){if(e.message!=='login'&&e.message!=='negado')toast(e.message);}
   }

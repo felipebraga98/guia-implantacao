@@ -26,6 +26,8 @@
     '#wm-tr .fc a.lk{background:none;color:#ffd23f;padding:0;border-radius:0;text-decoration:underline;font:700 .8rem "Figtree","Segoe UI",system-ui,sans-serif}' +
     '#wm-eu{position:fixed;right:16px;top:14px;z-index:2147480000;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);color:#14251b;border:1px solid rgba(15,59,34,.15);border-radius:999px;padding:6px 8px 6px 12px;font:700 13px/1 "Figtree","Segoe UI",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.12)}' +
     '#wm-eu .adm{font-size:10px;background:#0f3b22;color:#ffd23f;border-radius:999px;padding:3px 7px}' +
+    '#wm-eu a.pv{font:700 12px "Figtree","Segoe UI",system-ui,sans-serif;text-decoration:none;background:#eef2ef;color:#14251b;border-radius:999px;padding:5px 10px}' +
+    '#wm-eu a.pv.tem{background:#ffd23f;animation:wmPv 1.6s ease-in-out 3}@keyframes wmPv{50%{box-shadow:0 0 0 5px rgba(255,210,63,.45)}}' +
     '#wm-eu button{font:700 12px "Figtree","Segoe UI",system-ui,sans-serif;border:0;background:#eef2ef;color:#14251b;border-radius:999px;padding:5px 10px;cursor:pointer}' +
     '#wm-tr .tr.al{background:#5a3b00;border-left-color:#ffd23f}' +
     '@media (max-width:600px){#wm-eu{top:auto;bottom:12px;right:12px}#wm-tr{top:16px}}' +
@@ -117,6 +119,13 @@
       if (!r.ok) return; var eu = await r.json(); if (!eu || !(eu.nome || eu.usuario)) return;
       var b = document.createElement('div'); b.id = 'wm-eu'; b.setAttribute('aria-label', 'Usuário logado');
       b.innerHTML = '<span>👤 ' + esc(eu.nome || eu.usuario) + '</span>' + (eu.admin ? '<span class="adm">ADM</span>' : '') + '<button type="button" title="Sair do guia">Sair</button>';
+      // provas da equipe: o selo mostra quantas a pessoa tem para fazer
+      try {
+        var pr = await fetch('/api/provas?acao=pendentes', { headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' });
+        if (pr.ok) { var pj = await pr.json(); var n = +pj.pendentes || 0;
+          var a = document.createElement('a'); a.href = 'provas.html'; a.className = 'pv' + (n ? ' tem' : ''); a.title = n ? 'Você tem ' + n + ' prova(s) para fazer' : 'Minhas provas';
+          a.textContent = '📝 Provas' + (n ? ' (' + n + ')' : ''); b.insertBefore(a, b.querySelector('button')); }
+      } catch (e) {}
       b.querySelector('button').onclick = async function () {
         try { await fetch('/api/implantacao?acao=sair', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } }); } catch (e) {}
         ls('impl-token', null); location.href = 'index.html';

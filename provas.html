@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minhas provas</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+html{scrollbar-gutter:stable}
+#auth:not(.wl){visibility:hidden;animation:wlMostra 0s 1.2s forwards}@keyframes wlMostra{to{visibility:visible}}
+
+:root{
+  --green:#00a63e; --green-deep:#007a2e; --green-soft:#e6f6ec; --forest:#0f3b22; --yellow:#ffd23f;
+  --card:#fff; --ink:#14251b; --muted:#4f6357; --line:#d7e6dc;
+  --warn:#9a5b00; --warn-soft:#fff3dc; --bad:#b3261e; --bad-soft:#fdecec; --blue:#1d4ed8; --blue-soft:#e8efff;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Figtree","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--green);color:var(--ink);font:15px/1.55 var(--f-body);padding:28px max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{color:#fff;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.back{color:#fff;text-decoration:none;font-weight:600;font-size:.9rem;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 14px;display:inline-block;margin-bottom:12px}
+.back:hover,.back:focus-visible{background:#fff;color:var(--green-deep);outline:none}
+.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.85}
+h1{font:800 clamp(2rem,5vw,2.8rem)/1.05 var(--f-display);margin:.2em 0 .25em}
+.sub{margin:0;max-width:66ch;opacity:.95}
+.card{background:var(--card);border-radius:14px;padding:22px clamp(16px,3vw,28px);box-shadow:0 2px 0 var(--green-deep);min-width:0}
+.card h2{margin:0 0 10px;font:800 1.2rem/1.2 var(--f-display)}
+label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.85rem;color:var(--green-deep)}
+input,select{font:15px var(--f-body);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--ink);background:#fff}
+input:focus,select:focus{outline:none;border-color:var(--green)}
+.btn{background:var(--green);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:700 .92rem var(--f-body);cursor:pointer}
+.btn.y{background:var(--yellow);color:var(--ink)}
+.btn.g{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.msg{margin:8px 0 0;font-weight:600;color:var(--bad)}
+.auth form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+@media (max-width:680px){.auth form{grid-template-columns:1fr}}
+.lista{display:grid;gap:10px}
+.item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.item b{font:800 1.05rem var(--f-display)}.item small{display:block;color:var(--muted);font-weight:600}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.75rem;font-weight:700;margin-left:6px}
+.t-pend{background:#fff3e0;color:#9a4b00}.t-ok{background:var(--green-soft);color:var(--green-deep)}
+.q{border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff;box-shadow:0 2px 0 var(--green-deep)}
+.op{background:#fff}
+.q .tema{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:var(--muted)}
+.q p{margin:4px 0 10px;font-weight:700}
+.op{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;margin-top:6px;cursor:pointer;font-weight:500;color:var(--ink);font-size:.95rem;flex-direction:row}
+.op:hover{border-color:var(--green)}.op input{margin-top:4px;accent-color:var(--green)}
+.op:has(input:checked){border-color:var(--green);background:var(--green-soft)}
+.op .l{font-weight:800;color:var(--green-deep);min-width:1.2em}
+.op.certa{border-color:var(--green);background:var(--green-soft);font-weight:700}.op.errada{border-color:var(--bad);background:var(--bad-soft)}
+.exp{margin:10px 0 0;font-size:.9rem;color:var(--muted);background:#f6faf7;border-radius:8px;padding:8px 10px}
+.prog{position:sticky;top:62px;z-index:5;background:var(--forest);color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.placar{text-align:center}.placar b{display:block;font:800 3rem/1 var(--f-display);color:var(--green-deep)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--forest);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:50;max-width:calc(100vw - 32px)}
+</style>
+<link rel="stylesheet" href="glass.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <a class="back" href="./">← Voltar ao Suporte</a>
+      <div class="eyebrow">Suporte · WhatsMenu · Treinamento</div>
+      <h1>Minhas provas</h1>
+      <p class="sub">Provas que o administrador enviou para você. Cada prova só pode ser respondida uma vez: leia com calma antes de entregar. Depois de entregar, você vê a nota e a explicação de cada questão.</p>
+    </div>
+  </header>
+
+  <section class="card auth" id="auth" hidden>
+    <h2>Entrar</h2>
+    <form id="f-entrar">
+      <label>Usuário<input id="e-user" autocomplete="username" autocapitalize="off" required></label>
+      <label>Senha<input id="e-pass" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+    <p class="msg" id="auth-msg" role="status"></p>
+  </section>
+
+  <section class="card" id="v-lista" hidden>
+    <h2>Provas recebidas</h2>
+    <div class="lista" id="lista"></div>
+  </section>
+
+  <div id="v-prova" hidden style="display:contents">
+    <div class="prog"><span id="pr-tit"></span><span id="pr-cont"></span></div>
+    <div id="pr-q" style="display:grid;gap:12px"></div>
+    <section class="card" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+      <span style="color:var(--muted);font-weight:600">Confira tudo antes de entregar: não dá para refazer.</span>
+      <div style="display:flex;gap:8px"><button class="btn g" type="button" id="pr-voltar">Voltar</button><button class="btn y" type="button" id="pr-entregar">Entregar prova</button></div>
+    </section>
+  </div>
+
+  <div id="v-corr" hidden style="display:contents">
+    <section class="card placar"><div id="co-tit" style="font-weight:700;color:var(--muted)"></div><b id="co-nota"></b><div id="co-sub" style="font-weight:600"></div>
+      <button class="btn g" type="button" id="co-voltar" style="margin-top:12px">← Minhas provas</button></section>
+    <div id="co-q" style="display:grid;gap:12px"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},token='',atual=null;
+  try{token=localStorage.getItem('impl-token')||'';}catch(e){}
+  function guarda(t){token=t;try{t?localStorage.setItem('impl-token',t):localStorage.removeItem('impl-token');}catch(e){}}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});}
+  function toast(t){var el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true},4500);}
+  function dataHora(iso){return iso?new Date(iso).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'';}
+  function tela(q){['auth','v-lista','v-prova','v-corr'].forEach(function(i){$(i).hidden=i!==q});window.scrollTo(0,0);}
+  async function papi(method,acao,body,qs){
+    var r=await fetch('/api/provas?acao='+acao+(qs||''),{method:method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+    var j=await r.json().catch(function(){return {}});
+    if(r.status===401){guarda('');tela('auth');throw new Error('login');}
+    if(!r.ok)throw new Error(j.erro||('Erro '+r.status));return j;
+  }
+  function letra(i){return 'ABCDE'.charAt(i);}
+  function embaralha(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+  async function lista(){
+    try{var j=await papi('GET','lista');tela('v-lista');
+      var l=j.minhas||[];
+      $('lista').innerHTML=l.map(function(a){var r=a.status==='respondida';
+        return '<div class="item"><div><b>'+esc(a.titulo)+'</b><span class="tag '+(r?'t-ok':'t-pend')+'">'+(r?'Respondida':'Para fazer')+'</span>'+
+          '<small>'+a.total+' questões · enviada por '+esc(a.enviadaPor)+' em '+esc(dataHora(a.enviadaEm))+(r?' · nota '+a.acertos+'/'+a.total:'')+'</small></div>'+
+          '<button class="btn '+(r?'g':'y')+'" type="button" data-id="'+esc(a.id)+'" data-r="'+(r?1:0)+'">'+(r?'Ver correção':'Fazer a prova')+'</button></div>';
+      }).join('')||'<p style="margin:0">Nenhuma prova enviada para você por enquanto.</p>'+(j.admin?'<p style="margin:8px 0 0"><a href="usuarios.html">Enviar provas para a equipe (área de administração) →</a></p>':'');
+      if(j.admin&&l.length)$('lista').insertAdjacentHTML('beforeend','<p style="margin:4px 0 0"><a href="usuarios.html">Enviar provas para a equipe (área de administração) →</a></p>');
+    }catch(e){if(e.message!=='login')toast(e.message);}
+  }
+  $('lista').addEventListener('click',function(e){var b=e.target.closest('button[data-id]');if(!b)return;b.dataset.r==='1'?correcao(b.dataset.id):fazer(b.dataset.id);});
+
+  async function fazer(id){
+    try{var p=await papi('GET','fazer',null,'&id='+encodeURIComponent(id));atual=p;
+      $('pr-tit').textContent=p.titulo;
+      $('pr-q').innerHTML=p.questoes.map(function(q,n){
+        var ordem=embaralha(q.opcoes.map(function(_,i){return i}));
+        return '<section class="q" data-n="'+n+'"><div class="tema">Questão '+(n+1)+' de '+p.questoes.length+' · '+esc(q.tema)+'</div><p>'+esc(q.pergunta)+'</p>'+
+          ordem.map(function(i,k){return '<label class="op"><input type="radio" name="q'+n+'" value="'+i+'"><span class="l">'+letra(k)+')</span><span>'+esc(q.opcoes[i])+'</span></label>'}).join('')+'</section>';
+      }).join('');
+      conta();tela('v-prova');
+    }catch(e){if(e.message!=='login'){toast(e.message);lista();}}
+  }
+  function respostas(){return atual.questoes.map(function(_,n){var c=document.querySelector('input[name="q'+n+'"]:checked');return c?+c.value:-1});}
+  function conta(){var r=respostas(),f=r.filter(function(x){return x>=0}).length;$('pr-cont').textContent=f+' de '+r.length+' respondidas';}
+  $('pr-q').addEventListener('change',conta);
+  $('pr-voltar').onclick=function(){if(respostas().some(function(x){return x>=0})&&!confirmaNativo('Sair sem entregar? As respostas marcadas serão perdidas.'))return;lista();};
+  function confirmaNativo(t){return window.confirm(t);}
+  $('pr-entregar').onclick=async function(){
+    var r=respostas(),vaz=r.filter(function(x){return x<0}).length;
+    if(vaz){var q=r.indexOf(-1);document.querySelector('.q[data-n="'+q+'"]').scrollIntoView({behavior:'smooth',block:'center'});
+      if(!confirmaNativo('Faltam '+vaz+' questão(ões) sem resposta. Questão em branco conta como erro. Entregar mesmo assim?'))return;}
+    else if(!confirmaNativo('Entregar a prova agora? Não dá para refazer.'))return;
+    this.disabled=true;
+    try{await papi('POST','responder',{id:atual.id,respostas:r});await correcao(atual.id);}catch(e){if(e.message!=='login')toast(e.message);}
+    this.disabled=false;
+  };
+  async function correcao(id){
+    try{var c=await papi('GET','correcao',null,'&id='+encodeURIComponent(id));
+      $('co-tit').textContent=c.titulo;$('co-nota').textContent=c.acertos+'/'+c.total;
+      $('co-sub').textContent=Math.round(c.acertos*100/(c.total||1))+'% de acertos · entregue em '+dataHora(c.respondidaEm);
+      $('co-q').innerHTML=c.questoes.map(function(q,n){var ok=q.marcada===q.certa;
+        var ops=[q.certa].concat(q.marcada>=0&&!ok?[q.marcada]:[]);
+        return '<section class="q"><div class="tema">Questão '+(n+1)+' · '+esc(q.tema)+' · '+(ok?'✅ acertou':(q.marcada<0?'⚪ em branco':'❌ errou'))+'</div><p>'+esc(q.pergunta)+'</p>'+
+          (!ok&&q.marcada>=0?'<div class="op errada"><span class="l">✗</span><span>Sua resposta: '+esc(q.opcoes[q.marcada])+'</span></div>':'')+
+          '<div class="op certa"><span class="l">✓</span><span>'+(ok?'Sua resposta: ':'Resposta certa: ')+esc(q.opcoes[q.certa])+'</span></div>'+
+          '<div class="exp">💡 '+esc(q.explicacao)+'</div></section>';}).join('');
+      tela('v-corr');
+    }catch(e){if(e.message!=='login')toast(e.message);}
+  }
+  $('co-voltar').onclick=lista;
+  $('f-entrar').addEventListener('submit',async function(e){
+    e.preventDefault();$('auth-msg').textContent='';
+    try{var r=await fetch('/api/implantacao?acao=entrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:$('e-user').value,senha:$('e-pass').value})});
+      var j=await r.json().catch(function(){return {}});if(!r.ok)throw new Error(j.erro||'Não foi possível entrar.');
+      guarda(j.token);$('e-pass').value='';lista();
+    }catch(err){$('auth-msg').textContent=err.message;}
+  });
+  if(token)lista();else tela('auth');
+})();
+</script>
+<script src="login.js" defer></script>
+<script src="alertas.js" defer></script>
+<script src="glass.js" defer></script>
+<script src="transferencias.js" defer></script>
+</body>
+</html>
