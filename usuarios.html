@@ -148,14 +148,14 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
     </section>
     <section class="card" id="c-provas">
       <h2>📝 Provas da equipe</h2>
-      <p style="margin:0 0 12px;color:var(--muted);font-size:.9rem">Escolha a prova e para quem enviar. A pessoa vê a prova no canto da tela (botão “📝 Provas”), responde uma vez só e a nota aparece aqui.</p>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:.9rem">Escolha a prova e para quem enviar. A pessoa vê a prova no canto da tela (botão “📝 Provas”), responde uma vez só e a nota aparece só aqui. A pessoa só vê o resultado quando você clicar em “📤 Enviar resultado”.</p>
       <div class="pv-grid">
         <label>Prova<select id="pv-prova"></select></label>
         <div><div class="pv-us-tit"><span>Enviar para</span><button type="button" id="pv-todos">Marcar todos</button></div><div class="pv-us" id="pv-us"></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g" type="button" id="pv-ver">👁 Ver prova</button><button class="btn y" type="button" id="pv-enviar">Enviar prova</button></div>
       </div>
       <div class="barra" style="margin:18px 0 10px">
-        <label style="flex:0 0 auto;min-width:200px">Mostrar envios<select id="pv-filtro"><option value="">Todos</option><option value="pendente">Aguardando resposta</option><option value="respondida">Respondidas</option></select></label>
+        <label style="flex:0 0 auto;min-width:200px">Mostrar envios<select id="pv-filtro"><option value="">Todos</option><option value="pendente">Aguardando resposta</option><option value="respondida">Respondidas</option><option value="semresultado">Respondidas sem resultado enviado</option></select></label>
       </div>
       <div class="tbl"><table><thead><tr><th>Pessoa</th><th>Prova</th><th>Enviada</th><th>Situação</th><th>Nota</th><th>Ações</th></tr></thead><tbody id="pv-tbody"></tbody></table></div>
     </section>
@@ -242,13 +242,13 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
     }catch(e){$('pv-tbody').innerHTML='<tr><td colspan="6">'+esc(e.message)+'</td></tr>';}
   }
   function pvRender(){
-    var f=$('pv-filtro').value,l=pv.atrib.filter(function(a){return !f||a.status===f});
+    var f=$('pv-filtro').value,l=pv.atrib.filter(function(a){return !f||(f==='semresultado'?a.status==='respondida'&&!a.liberada:a.status===f)});
     $('pv-tbody').innerHTML=l.map(function(a){
       var resp=a.status==='respondida';
       return '<tr><td><b>'+esc(a.nome)+'</b><small>'+esc(a.usuario)+'</small></td><td>'+esc(a.titulo)+'</td><td>'+esc(dataHora(a.enviadaEm))+'<small>por '+esc(a.enviadaPor)+'</small></td>'+
-        '<td>'+(resp?'<span class="tag t-resp">Respondida</span><small>'+esc(dataHora(a.respondidaEm))+'</small>':'<span class="tag t-pend">Aguardando</span>')+'</td>'+
+        '<td>'+(resp?'<span class="tag t-resp">Respondida</span><small>'+esc(dataHora(a.respondidaEm))+'</small>'+(a.liberada?'<span class="tag t-admin">Resultado enviado</span>':'<span class="tag t-troca">Resultado não enviado</span>'):'<span class="tag t-pend">Aguardando</span>')+'</td>'+
         '<td>'+(resp?'<span class="nota">'+a.acertos+'/'+a.total+'</span><small>'+Math.round(a.acertos*100/(a.total||1))+'%</small>':'—')+'</td>'+
-        '<td><div class="acoes">'+(resp?'<button type="button" data-pv="corr" data-id="'+esc(a.id)+'">Ver correção</button>':'')+'<button type="button" class="perigo" data-pv="apagar" data-id="'+esc(a.id)+'">'+(resp?'Apagar':'Cancelar envio')+'</button></div></td></tr>';
+        '<td><div class="acoes">'+(resp?'<button type="button" data-pv="corr" data-id="'+esc(a.id)+'">Ver correção</button>'+(a.liberada?'<button type="button" data-pv="recolher" data-id="'+esc(a.id)+'">Recolher resultado</button>':'<button type="button" class="aprovar" data-pv="liberar" data-id="'+esc(a.id)+'">📤 Enviar resultado</button>'):'')+'<button type="button" class="perigo" data-pv="apagar" data-id="'+esc(a.id)+'">🗑️ Remover prova</button></div></td></tr>';
     }).join('')||'<tr><td colspan="6">Nenhuma prova enviada ainda.</td></tr>';
   }
   $('pv-filtro').addEventListener('change',pvRender);
@@ -284,8 +284,11 @@ dialog h2{margin:0;font:800 1.25rem var(--f-display)}
   $('pv-tbody').addEventListener('click',async function(e){
     var b=e.target.closest('button[data-pv]');if(!b)return;var a=pv.atrib.find(function(x){return x.id===b.dataset.id});if(!a)return;
     if(b.dataset.pv==='corr'){try{var c=await papi('GET','correcao',null,'&id='+encodeURIComponent(a.id));mostraQuestoes(c.titulo+' — '+c.nome,'Nota: '+c.acertos+'/'+c.total+' · respondida em '+dataHora(c.respondidaEm),c.questoes);}catch(err){toast(err.message);}return;}
-    if(!(await confirma(a.status==='respondida'?'Apagar a prova respondida de '+a.nome+'?':'Cancelar o envio para '+a.nome+'?',a.status==='respondida'?'A nota e as respostas são apagadas e não dá para desfazer.':'A prova some da tela da pessoa.',a.status==='respondida'?'Apagar':'Cancelar envio')))return;
-    try{await papi('POST','apagar',{id:a.id});toast('Feito.');pvCarrega();}catch(err){toast(err.message);}
+    if(b.dataset.pv==='liberar'||b.dataset.pv==='recolher'){var lib=b.dataset.pv==='liberar';
+      if(!(await confirma(lib?'Enviar o resultado para '+a.nome+'?':'Recolher o resultado de '+a.nome+'?',lib?'A pessoa passa a ver a nota ('+a.acertos+'/'+a.total+'), as questões que acertou e errou e a explicação de cada uma.':'A pessoa deixa de ver a nota e a correção até você enviar de novo.',lib?'Enviar resultado':'Recolher')))return;
+      b.disabled=true;try{await papi('POST','resultado',{id:a.id,liberar:lib});toast(lib?'Resultado enviado para '+a.nome+'.':'Resultado recolhido.');pvCarrega();}catch(err){toast(err.message);b.disabled=false;}return;}
+    if(!(await confirma('Remover a “'+a.titulo+'” de '+a.nome+'?',a.status==='respondida'?'A prova some da tela da pessoa e a nota e as respostas dela são apagadas. Não dá para desfazer.':'A prova some da tela da pessoa. Se precisar, você pode enviar de novo depois.','Remover prova')))return;
+    try{await papi('POST','apagar',{id:a.id});toast('Prova removida de '+a.nome+'.');pvCarrega();}catch(err){toast(err.message);}
   });
   async function carregar(){
     try{var j=await api('GET','usuarios');usuarios=j.usuarios;eu=j.eu;tela('app');render();iaCarrega();pvCarrega();

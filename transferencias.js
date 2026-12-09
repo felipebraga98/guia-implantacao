@@ -122,8 +122,8 @@
       // provas da equipe: o selo mostra quantas a pessoa tem para fazer
       try {
         var pr = await fetch('/api/provas?acao=pendentes', { headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' });
-        if (pr.ok) { var pj = await pr.json(); var n = +pj.pendentes || 0;
-          var a = document.createElement('a'); a.href = 'provas.html'; a.className = 'pv' + (n ? ' tem' : ''); a.title = n ? 'Você tem ' + n + ' prova(s) para fazer' : 'Minhas provas';
+        if (pr.ok) { var pj = await pr.json(); var n = (+pj.pendentes || 0) + (+pj.resultados || 0);
+          var a = document.createElement('a'); a.href = 'provas.html'; a.className = 'pv' + (n ? ' tem' : ''); a.title = n ? 'Você tem ' + n + ' prova(s) ou resultado(s) novo(s)' : 'Minhas provas';
           a.textContent = '📝 Provas' + (n ? ' (' + n + ')' : ''); b.insertBefore(a, b.querySelector('button')); }
       } catch (e) {}
       b.querySelector('button').onclick = async function () {

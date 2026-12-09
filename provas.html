@@ -70,7 +70,7 @@ input:focus,select:focus{outline:none;border-color:var(--green)}
       <a class="back" href="./">← Voltar ao Suporte</a>
       <div class="eyebrow">Suporte · WhatsMenu · Treinamento</div>
       <h1>Minhas provas</h1>
-      <p class="sub">Provas que o administrador enviou para você. Cada prova só pode ser respondida uma vez: leia com calma antes de entregar. Depois de entregar, você vê a nota e a explicação de cada questão.</p>
+      <p class="sub">Provas que o administrador enviou para você. Cada prova só pode ser respondida uma vez: leia com calma antes de entregar. Depois de entregar, o resultado aparece aqui quando o administrador enviar.</p>
     </div>
   </header>
 
@@ -126,10 +126,10 @@ input:focus,select:focus{outline:none;border-color:var(--green)}
   async function lista(){
     try{var j=await papi('GET','lista');tela('v-lista');
       var l=j.minhas||[];
-      $('lista').innerHTML=l.map(function(a){var r=a.status==='respondida';
-        return '<div class="item"><div><b>'+esc(a.titulo)+'</b><span class="tag '+(r?'t-ok':'t-pend')+'">'+(r?'Respondida':'Para fazer')+'</span>'+
-          '<small>'+a.total+' questões · enviada por '+esc(a.enviadaPor)+' em '+esc(dataHora(a.enviadaEm))+(r?' · nota '+a.acertos+'/'+a.total:'')+'</small></div>'+
-          '<button class="btn '+(r?'g':'y')+'" type="button" data-id="'+esc(a.id)+'" data-r="'+(r?1:0)+'">'+(r?'Ver correção':'Fazer a prova')+'</button></div>';
+      $('lista').innerHTML=l.map(function(a){var r=a.status==='respondida',lib=r&&a.liberada;
+        return '<div class="item"><div><b>'+esc(a.titulo)+'</b><span class="tag '+(r?'t-ok':'t-pend')+'">'+(lib?'Resultado disponível':r?'Entregue':'Para fazer')+'</span>'+
+          '<small>'+a.total+' questões'+(r&&!lib?' · aguardando o resultado do administrador':'')+'</small></div>'+
+          (r&&!lib?'':'<button class="btn '+(r?'g':'y')+'" type="button" data-id="'+esc(a.id)+'" data-r="'+(r?1:0)+'">'+(r?'Ver resultado':'Fazer a prova')+'</button>')+'</div>';
       }).join('')||'<p style="margin:0">Nenhuma prova enviada para você por enquanto.</p>'+(j.admin?'<p style="margin:8px 0 0"><a href="usuarios.html">Enviar provas para a equipe (área de administração) →</a></p>':'');
       if(j.admin&&l.length)$('lista').insertAdjacentHTML('beforeend','<p style="margin:4px 0 0"><a href="usuarios.html">Enviar provas para a equipe (área de administração) →</a></p>');
     }catch(e){if(e.message!=='login')toast(e.message);}
@@ -158,13 +158,13 @@ input:focus,select:focus{outline:none;border-color:var(--green)}
       if(!confirmaNativo('Faltam '+vaz+' questão(ões) sem resposta. Questão em branco conta como erro. Entregar mesmo assim?'))return;}
     else if(!confirmaNativo('Entregar a prova agora? Não dá para refazer.'))return;
     this.disabled=true;
-    try{await papi('POST','responder',{id:atual.id,respostas:r});await correcao(atual.id);}catch(e){if(e.message!=='login')toast(e.message);}
+    try{await papi('POST','responder',{id:atual.id,respostas:r});toast('Prova entregue! O resultado aparece aqui quando o administrador enviar.');await lista();}catch(e){if(e.message!=='login')toast(e.message);}
     this.disabled=false;
   };
   async function correcao(id){
     try{var c=await papi('GET','correcao',null,'&id='+encodeURIComponent(id));
       $('co-tit').textContent=c.titulo;$('co-nota').textContent=c.acertos+'/'+c.total;
-      $('co-sub').textContent=Math.round(c.acertos*100/(c.total||1))+'% de acertos · entregue em '+dataHora(c.respondidaEm);
+      $('co-sub').textContent='acertos';
       $('co-q').innerHTML=c.questoes.map(function(q,n){var ok=q.marcada===q.certa;
         var ops=[q.certa].concat(q.marcada>=0&&!ok?[q.marcada]:[]);
         return '<section class="q"><div class="tema">Questão '+(n+1)+' · '+esc(q.tema)+' · '+(ok?'✅ acertou':(q.marcada<0?'⚪ em branco':'❌ errou'))+'</div><p>'+esc(q.pergunta)+'</p>'+
