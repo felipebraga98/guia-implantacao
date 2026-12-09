@@ -91,6 +91,8 @@ module.exports = async function handler(req, res) {
           return { titulo: limpa(x.titulo, 200), url: u, numero: m ? +m[2] : 0, repo: limpa(x.repo, 120) || (m ? m[1] : ''), status: limpa(x.status, 60),
             labels: String(x.labels || '').split(',').map((l) => limpa(l, 60)).filter(Boolean), autor: limpa(x.autor, 60),
             responsaveis: String(x.responsaveis || '').split(',').map((l) => limpa(l, 60)).filter(Boolean) }; }).filter((x) => x.titulo);
+        const tipo = b.tipo === 'sugestoes' ? 'sugestoes' : 'bugs';
+        if (tipo === 'sugestoes') { if (todos.length) await GH.salvarCards(todos, 'planilha', null, 'sugestoes'); return res.status(200).json({ ok: true, tipo, total: todos.length, itens: [] }); }
         if (todos.length && !process.env.GITHUB_TOKEN) await GH.salvarCards(todos, 'planilha');
       }
       for (const x of itens) {

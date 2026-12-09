@@ -14,7 +14,7 @@
 const EQUIPE = require('./_equipe.js');
 
 const CHAVE_NOV = 'novidades:itens';
-const K = { status: 'gh:status', publicados: 'gh:publicados', info: 'gh:info', trava: 'gh:trava', cards: 'gh:cards', cardsInfo: 'gh:cards:info' };
+const K = { status: 'gh:status', publicados: 'gh:publicados', info: 'gh:info', trava: 'gh:trava', cards: 'gh:cards', cardsInfo: 'gh:cards:info', sug: 'gh:sug', sugInfo: 'gh:sug:info' };
 
 function conf() {
   return {
@@ -142,7 +142,15 @@ function cardLeve(it) {
   return { id: it.id || ('url:' + String(it.url || it.titulo).toLowerCase()), t: it.titulo, n: it.numero || 0, u: it.url || '', s: it.status || '', r: it.repo || '',
     l: (it.labels || []).slice(0, 15), a: it.autor || '', p: (it.responsaveis || []).slice(0, 5), c: it.criadoEm || '', m: it.atualizadoEm || '' };
 }
-async function salvarCards(itens, fonte, colunas) {
+async function salvarCards(itens, fonte, colunas, tipo) {
+  // tipo 'sugestoes': planilha só de sugestões, guardada à parte (vai toda para a categoria Sugestão)
+  if (tipo === 'sugestoes') {
+    await EQUIPE.redis(['DEL', K.sug]);
+    const ls = itens.map(cardLeve);
+    for (let i = 0; i < ls.length; i += 150) { const cmd = ['HSET', K.sug]; ls.slice(i, i + 150).forEach((x) => cmd.push(x.id, JSON.stringify(x))); await EQUIPE.redis(cmd); }
+    await EQUIPE.redis(['SET', K.sugInfo, JSON.stringify({ quando: Date.now(), fonte, total: ls.length })]);
+    return;
+  }
   await EQUIPE.redis(['DEL', K.cards]);
   const lista = itens.map(cardLeve);
   for (let i = 0; i < lista.length; i += 150) {
@@ -155,10 +163,13 @@ async function salvarCards(itens, fonte, colunas) {
   await EQUIPE.redis(['SET', K.cardsInfo, JSON.stringify({ quando: Date.now(), fonte, total: lista.length, colunas: cols || [] })]);
 }
 async function lerCards() {
+  // bugs (colunas do quadro) + sugestões (planilha separada, marcadas com sg: 1). Se o mesmo card estiver nas duas, fica só em Sugestão.
+  const sug = [], ids = new Set(), out = [];
+  const as = (await EQUIPE.redis(['HGETALL', K.sug])) || [];
+  for (let i = 0; i < as.length; i += 2) { try { const x = JSON.parse(as[i + 1]); x.sg = 1; sug.push(x); ids.add(x.id); } catch (e) {} }
   const arr = (await EQUIPE.redis(['HGETALL', K.cards])) || [];
-  const out = [];
-  for (let i = 0; i < arr.length; i += 2) { try { out.push(JSON.parse(arr[i + 1])); } catch (e) {} }
-  return out;
+  for (let i = 0; i < arr.length; i += 2) { try { const x = JSON.parse(arr[i + 1]); if (!ids.has(x.id)) out.push(x); } catch (e) {} }
+  return out.concat(sug);
 }
 // busca no texto das issues (e-mail, telefone etc.) direto no GitHub, sem guardar nada
 async function buscarTexto(c, q) {
@@ -202,7 +213,8 @@ module.exports = async function handler(req, res) {
       // lista de cards é pública (só título, número, coluna, etiquetas e quem abriu). A busca por e-mail/telefone exige login.
       const eu = await EQUIPE.equipeLogada(req);
       const info = JSON.parse((await EQUIPE.redis(['GET', K.cardsInfo])) || 'null');
-      return res.status(200).json({ cards: await lerCards(), info, buscaTexto: !!c.token, logado: !!eu });
+      const infoSug = JSON.parse((await EQUIPE.redis(['GET', K.sugInfo])) || 'null');
+      return res.status(200).json({ cards: await lerCards(), info, infoSug, buscaTexto: !!c.token, logado: !!eu });
     }
 
     if (acao === 'buscar-texto') {
