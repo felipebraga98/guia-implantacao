@@ -21,10 +21,11 @@ async function lerAtrib() {
   for (let i = 0; i < arr.length; i += 2) { try { out.push(JSON.parse(arr[i + 1])); } catch (e) {} }
   return out.sort((a, b) => String(b.enviadaEm).localeCompare(String(a.enviadaEm)));
 }
-function publica(a) { // o que pode ir para a tela (sem as respostas)
+function publica(a, admin) { // o que pode ir para a tela (sem as respostas). Nota só para admin ou depois que o admin libera o resultado
   const p = prova(a.provaId);
   return { id: a.id, provaId: a.provaId, titulo: p ? p.titulo : '(prova removida)', total: a.total || (p ? p.questoes.length : 0), usuario: a.usuario, nome: a.nome,
-    status: a.status, enviadaPor: a.enviadaPor, enviadaEm: a.enviadaEm, respondidaEm: a.respondidaEm || '', acertos: a.status === 'respondida' ? a.acertos : null };
+    status: a.status, enviadaPor: a.enviadaPor, enviadaEm: a.enviadaEm, respondidaEm: a.respondidaEm || '', liberada: !!a.liberada, liberadaEm: a.liberadaEm || '',
+    acertos: a.status === 'respondida' && (admin || a.liberada) ? a.acertos : null };
 }
 async function log(texto) {
   try { await redis(['LPUSH', K.log, JSON.stringify({ quando: new Date().toISOString(), texto })]); await redis(['LTRIM', K.log, '0', '499']); } catch (e) {}
@@ -49,14 +50,16 @@ module.exports = async function handler(req, res) {
 
     // ---------- quantas provas a pessoa tem para fazer (selo do canto da tela) ----------
     if (acao === 'pendentes' && req.method === 'GET') {
-      const n = (await lerAtrib()).filter((a) => a.usuario === eu.usuario && a.status === 'pendente').length;
-      return res.status(200).json({ pendentes: n, admin: !!eu.admin });
+      const minhas = (await lerAtrib()).filter((a) => a.usuario === eu.usuario);
+      const n = minhas.filter((a) => a.status === 'pendente').length;
+      const resultados = minhas.filter((a) => a.liberada && !a.vistaEm).length; // resultado liberado que a pessoa ainda não abriu
+      return res.status(200).json({ pendentes: n, resultados, admin: !!eu.admin });
     }
 
     // ---------- lista: admin vê tudo; usuário vê as dele ----------
     if (acao === 'lista' && req.method === 'GET') {
       const todas = await lerAtrib();
-      const minhas = todas.filter((a) => a.usuario === eu.usuario).map(publica);
+      const minhas = todas.filter((a) => a.usuario === eu.usuario).map((a) => publica(a, false));
       if (!eu.admin) return res.status(200).json({ admin: false, minhas });
       const arr = (await redis(['HGETALL', K.usuarios])) || [];
       const usuarios = [];
@@ -64,7 +67,7 @@ module.exports = async function handler(req, res) {
         try { const u = JSON.parse(arr[i + 1]); if (!u.bloqueado && !u.pendente) usuarios.push({ usuario: u.usuario, nome: u.nome || u.usuario }); } catch (e) {}
       }
       usuarios.sort((a, b) => a.nome.localeCompare(b.nome));
-      return res.status(200).json({ admin: true, minhas, provas: PROVAS.map(meta), usuarios, atribuicoes: todas.map(publica) });
+      return res.status(200).json({ admin: true, minhas, provas: PROVAS.map(meta), usuarios, atribuicoes: todas.map((a) => publica(a, true)) });
     }
 
     // ---------- admin: ver uma prova inteira, com gabarito ----------
@@ -95,6 +98,21 @@ module.exports = async function handler(req, res) {
       }
       if (enviados.length) { await redis(cmd); await log(`${eu.nome} enviou a prova "${p.titulo}" para ${enviados.join(', ')}`); }
       return res.status(200).json({ ok: true, enviados, jaTinha });
+    }
+
+    // ---------- admin: enviar (liberar) ou recolher o resultado para a pessoa ----------
+    if (acao === 'resultado' && req.method === 'POST') {
+      if (!eu.admin) return res.status(403).json({ erro: 'Só administradores podem enviar resultados.' });
+      const id = limpa(body.id, 20);
+      const raw = await redis(['HGET', K.atrib, id]);
+      if (!raw) return res.status(404).json({ erro: 'Envio não encontrado.' });
+      const a = JSON.parse(raw);
+      if (a.status !== 'respondida') return res.status(409).json({ erro: 'A pessoa ainda não respondeu essa prova.' });
+      const liberar = body.liberar !== false;
+      a.liberada = liberar; a.liberadaEm = liberar ? new Date().toISOString() : ''; a.liberadaPor = liberar ? eu.nome : ''; delete a.vistaEm;
+      await redis(['HSET', K.atrib, id, JSON.stringify(a)]);
+      await log(`${eu.nome} ${liberar ? 'enviou' : 'recolheu'} o resultado da prova "${(prova(a.provaId) || {}).titulo || a.provaId}" ${liberar ? 'para' : 'de'} ${a.nome}`);
+      return res.status(200).json({ ok: true, liberada: liberar });
     }
 
     // ---------- admin: cancelar/apagar um envio ----------
@@ -137,7 +155,8 @@ module.exports = async function handler(req, res) {
       Object.assign(a, { status: 'respondida', respostas, acertos, total: p.questoes.length, respondidaEm: new Date().toISOString() });
       await redis(['HSET', K.atrib, id, JSON.stringify(a)]);
       await log(`${a.nome} respondeu a prova "${p.titulo}": ${acertos}/${p.questoes.length}`);
-      return res.status(200).json({ ok: true, acertos, total: p.questoes.length });
+      // a pessoa não vê a nota agora: o resultado só aparece quando um administrador liberar
+      return res.status(200).json({ ok: true, total: p.questoes.length });
     }
 
     // ---------- correção: o próprio usuário (depois de responder) ou um admin ----------
@@ -147,6 +166,9 @@ module.exports = async function handler(req, res) {
       const a = JSON.parse(raw);
       if (a.usuario !== eu.usuario && !eu.admin) return res.status(403).json({ erro: 'Essa prova é de outra pessoa.' });
       if (a.status !== 'respondida') return res.status(409).json({ erro: 'Essa prova ainda não foi respondida.' });
+      if (a.usuario === eu.usuario && !a.liberada && !eu.admin) return res.status(409).json({ erro: 'O resultado ainda não foi enviado pelo administrador.', aguardando: true });
+      if (a.usuario === eu.usuario && a.liberada && !a.vistaEm) { a.vistaEm = new Date().toISOString(); await redis(['HSET', K.atrib, a.id, JSON.stringify(a)]); }
+
       const p = prova(a.provaId);
       if (!p) return res.status(404).json({ erro: 'Essa prova não existe mais.' });
       return res.status(200).json({ id: a.id, titulo: p.titulo, nome: a.nome, acertos: a.acertos, total: a.total, respondidaEm: a.respondidaEm,
