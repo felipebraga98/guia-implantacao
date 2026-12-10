@@ -106,7 +106,7 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
 #d-op .opcoes{border:0;padding:22px;background:#fff}
 .op-x{border:0;background:var(--green-soft);color:var(--green-deep);width:32px;height:32px;border-radius:50%;font-weight:800;cursor:pointer}
 .abas .nova-cat{border-style:dashed}
-#cat-lista .linha input{flex:1;min-width:120px;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px}
+#cat-lista .linha input:not([type=checkbox]){flex:1;min-width:120px;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px}
 #cat-lista .linha .ren{color:var(--green-deep)!important}
 .cats{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .cats button.cat{font:700 .9rem var(--f-body);border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
@@ -114,10 +114,10 @@ details.esc .menu .vazio{color:var(--muted);font-size:.85rem;padding:6px 8px}
 .cats button.cat b{font-variant-numeric:tabular-nums;opacity:.7;margin-left:4px}
 .cats .nova{background:var(--green-soft);border-style:dashed;color:var(--green-deep)}
 .cats-t{font-weight:800;font-size:.85rem;color:var(--green-deep);margin-right:4px}
-#d-cat{border:0;border-radius:16px;padding:0;width:min(520px,calc(100vw - 32px));box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#d-cat{border:0;border-radius:16px;padding:0;width:min(640px,calc(100vw - 32px));box-shadow:0 18px 50px rgba(0,0,0,.35)}
 #d-cat::backdrop{background:rgba(6,30,16,.55)}
 #d-cat .opcoes{border:0;padding:22px;background:#fff}
-#cat-lista .linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+#cat-lista .linha{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
 #cat-lista .linha button{border:0;background:transparent;color:#b42318;font-weight:700;cursor:pointer}
 button.alm{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:700 .8rem var(--f-body);cursor:pointer;margin-right:6px;white-space:nowrap}
 button.alm.tem{background:#fff5d6;border-color:#e8c25a;color:#6b4a00}
@@ -297,11 +297,11 @@ button.alm.venc{background:#ffe1dc;border-color:#e88a7a;color:#8a1c0a}
   }
   function marcaHash(){try{history.replaceState(null,'',aba==='atentos'?'#atentos':aba==='integ'?'#integ'+(cat?'='+encodeURIComponent(cat):''):location.pathname+location.search);}catch(e){}}
   function desenhaCats(){
-    $('abas-cat').innerHTML=cats.map(function(c){var sel=aba==='integ'&&c.id===cat;return '<button type="button" role="tab" data-aba="integ" data-cat="'+esc(c.id)+'" aria-selected="'+sel+'">🔌 '+esc(c.nome)+'<span class="n">'+(dados.integ[c.id]||[]).length+'</span></button>';}).join('')+
+    $('abas-cat').innerHTML=cats.map(function(c){var sel=aba==='integ'&&c.id===cat;return '<button type="button" role="tab" data-aba="integ" data-cat="'+esc(c.id)+'" aria-selected="'+sel+'"'+(c.soAdmin?' title="Só administradores veem esta aba"':'')+'>'+(c.soAdmin?'🔒 ':'🔌 ')+esc(c.nome)+'<span class="n">'+(dados.integ[c.id]||[]).length+'</span></button>';}).join('')+
       (souAdmin?'<button type="button" class="nova-cat" id="abrir-cat" title="Criar, renomear ou excluir abas">⚙️ Criar / excluir abas</button>':'');
     $('tab-pdvnovo').hidden=ocultas.indexOf('pdvnovo')>=0;$('tab-atentos').hidden=ocultas.indexOf('atentos')>=0;
     var fixas=[['pdvnovo','🧾 Clientes PDV Novo'],['atentos','👀 Clientes atentos']].map(function(f){var n=dados[f[0]].length,oc=ocultas.indexOf(f[0])>=0;return '<div class="linha"><span style="flex:1"><b>'+f[1]+'</b>'+(oc?' <span style="color:#b42318;font-size:.8rem">(excluída)</span>':'')+'</span><span style="color:var(--muted);font-size:.8rem;white-space:nowrap">'+n+' cliente'+(n===1?'':'s')+'</span>'+(oc?'<button type="button" class="ren" data-restaurar="'+f[0]+'">Restaurar</button>':'<button type="button" data-ocultar="'+f[0]+'">Excluir</button>')+'</div>';}).join('');
-    $('cat-lista').innerHTML=fixas+(cats.length?cats.map(function(c){var n=(dados.integ[c.id]||[]).length;return '<div class="linha"><input value="'+esc(c.nome)+'" maxlength="40" aria-label="Nome da categoria '+esc(c.nome)+'" data-nomecat="'+esc(c.id)+'"><span style="color:var(--muted);font-size:.8rem;white-space:nowrap">'+n+' cliente'+(n===1?'':'s')+'</span><button type="button" class="ren" data-rencat="'+esc(c.id)+'">Salvar nome</button><button type="button" data-delcat="'+esc(c.id)+'" data-n="'+n+'">Excluir</button></div>';}).join(''):'');
+    $('cat-lista').innerHTML=fixas+(cats.length?cats.map(function(c){var n=(dados.integ[c.id]||[]).length;return '<div class="linha"><input value="'+esc(c.nome)+'" maxlength="40" aria-label="Nome da categoria '+esc(c.nome)+'" data-nomecat="'+esc(c.id)+'"><span style="color:var(--muted);font-size:.8rem;white-space:nowrap">'+n+' cliente'+(n===1?'':'s')+'</span><label style="display:inline-flex;align-items:center;gap:5px;font-size:.8rem;font-weight:700;white-space:nowrap;cursor:pointer" title="Quem não é administrador não vê esta aba"><input type="checkbox" data-soadm="'+esc(c.id)+'"'+(c.soAdmin?' checked':'')+' style="flex:none;min-width:0"> 🔒 Só admin</label><button type="button" class="ren" data-rencat="'+esc(c.id)+'">Salvar nome</button><button type="button" data-delcat="'+esc(c.id)+'" data-n="'+n+'">Excluir</button></div>';}).join(''):'');
   }
   document.querySelector('.abas').addEventListener('click',function(e){var b=e.target.closest('[data-aba]');if(!b)return;if(b.dataset.cat)cat=b.dataset.cat;trocaAba(b.dataset.aba);});
 
@@ -412,6 +412,13 @@ button.alm.venc{background:#ffe1dc;border-color:#e88a7a;color:#8a1c0a}
     catch(err){if(err.message!=='senha'){$('op-msg').textContent=err.message;$('op-msg').className='msg err';}}
   });
   $('q').addEventListener('input',function(){render(true);});
+  $('cat-lista').addEventListener('change',async function(e){
+    var cb=e.target.closest('[data-soadm]');if(!cb)return;cb.disabled=true;
+    try{var js=await api('PATCH',{id:cb.dataset.soadm,soAdmin:cb.checked},'integ','categoria');cats=js.categorias||[];render(true);
+      var cn=(cats.find(function(x){return x.id===cb.dataset.soadm})||{}).nome||'';
+      $('cat-msg').textContent=cb.checked?'"'+cn+'" agora só aparece para administradores.':'"'+cn+'" voltou a aparecer para toda a equipe.';$('cat-msg').className='msg ok';}
+    catch(err){cb.checked=!cb.checked;cb.disabled=false;if(err.message!=='senha'){$('cat-msg').textContent=err.message;$('cat-msg').className='msg err';}}
+  });
   $('cat-form').addEventListener('submit',async function(e){
     e.preventDefault();var nome=$('cat-nome').value.trim();if(!nome){$('cat-nome').focus();return;}
     try{var j=await api('POST',{nome:nome},'integ','categoria');cats=j.categorias||[];cat=j.categoria.id;dados.integ[cat]=dados.integ[cat]||[];$('cat-nome').value='';$('cat-msg').textContent='Categoria "'+nome+'" criada.';$('cat-msg').className='msg ok';marcaHash();render(true);}
