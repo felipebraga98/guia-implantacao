@@ -1,5 +1,14 @@
 {
   "crons": [
-    { "path": "/api/implantacao?acao=sync-relatorio", "schedule": "0 12 * * *" }
+    {
+      "path": "/api/implantacao?acao=sync-relatorio",
+      "schedule": "0 12 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/t/:codigo",
+      "destination": "/tutorial-pdv.html"
+    }
   ]
 }
