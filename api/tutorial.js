@@ -4,6 +4,9 @@
 const crypto = require('crypto');
 const { redis, equipeLogada } = require('./_equipe.js');
 const K = 'tut:links';
+// Endereço dos links do cliente (sem "guia-whatsmenu"). Precisa estar adicionado em Vercel > Settings > Domains.
+// Pode ser trocado sem mexer no código criando a variável de ambiente TUT_DOMINIO.
+const DOMINIO = (process.env.TUT_DOMINIO || 'tutorial-pdv-wm.vercel.app').replace(/^https?:\/\//, '').replace(/\/+$/, '');
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -14,9 +17,7 @@ module.exports = async function handler(req, res) {
       if (!eu) return res.status(401).json({ erro: 'Entre no guia com seu login para gerar links.' });
       const cod = crypto.randomBytes(7).toString('base64url');
       await redis(['HSET', K, cod, JSON.stringify({ por: eu.nome || eu.usuario, em: new Date().toISOString() })]);
-      const host = req.headers['x-forwarded-host'] || req.headers.host;
-      const proto = req.headers['x-forwarded-proto'] || 'https';
-      return res.status(200).json({ ok: true, url: proto + '://' + host + '/t/' + cod });
+      return res.status(200).json({ ok: true, url: 'https://' + DOMINIO + '/' + cod });
     }
     if (acao === 'valida' && req.method === 'GET') {
       const cod = String((req.query && req.query.t) || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
