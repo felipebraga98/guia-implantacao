@@ -73,7 +73,7 @@
     }
   }
   // ficha do cliente: agendamentos e Carteira de Implantação com o mesmo telefone
-  var ROT = { pendente: 'reservando', aguardando: 'agendado', atendido: 'atendido', 'nao-atendeu': 'não atendeu', cancelado: 'cancelado' };
+  var ROT = { pendente: 'reservando', aguardando: 'agendado', atendido: 'atendido', pendencias: 'com pendências', 'nao-atendeu': 'não atendeu', cancelado: 'cancelado' };
   async function ficha(e, d) {
     try {
       var r = await fetch(API + '?acao=touschat-ficha&tel=' + encodeURIComponent(e.telefone), { headers: { Authorization: 'Bearer ' + token() }, cache: 'no-store' });

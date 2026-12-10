@@ -323,7 +323,7 @@ fieldset.disp legend{font-weight:700;font-size:.92rem;padding:0;margin-bottom:5p
   }
   function desenhaGerenciar(){
     var r=reserva,canc=r.status==='cancelado';
-    $('g-estado').textContent={aguardando:'Confirmado',pendente:'Esperando você confirmar pelo e-mail',atendido:'Atendimento realizado','nao-atendeu':'Não conseguimos falar com você',cancelado:'Cancelado'}[r.status]||r.status;
+    $('g-estado').textContent={aguardando:'Confirmado',pendente:'Esperando você confirmar pelo e-mail',atendido:'Atendimento realizado',pendencias:'Implantação com pendências: agende um novo horário para concluir','nao-atendeu':'Não conseguimos falar com você',cancelado:'Cancelado'}[r.status]||r.status;
     $('g-estado').className='estado'+(canc?' c':'');
     $('g-info').innerHTML='<dt>Quando</dt><dd>'+esc(cap(r.rotulo))+', das '+r.hora+' às '+r.fim+'</dd><dt>Atendimento</dt><dd>'+esc(r.tipoNome||'Atendimento')+'</dd><dt>Nome</dt><dd>'+esc(r.nome)+'</dd><dt>Dispositivo</dt><dd>'+esc(r.loja)+'</dd><dt>Onde</dt><dd>'+esc(r.local||'')+(r.linkVideo?'<br><a href="'+esc(r.linkVideo)+'" target="_blank" rel="noopener" style="color:var(--green-deep);font-weight:700">📹 Entrar na chamada de vídeo</a>':'')+'</dd><dt>Código</dt><dd>'+esc(r.id)+'</dd>';
     $('g-botoes').hidden=!r.podeAlterar;$('g-google').href=r.google;

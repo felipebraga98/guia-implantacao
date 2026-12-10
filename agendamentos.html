@@ -15,7 +15,7 @@ html{scrollbar-gutter:stable}
 :root{
   --green:#00a63e; --green-deep:#007a2e; --green-soft:#e6f6ec; --green-tint:#f2faf5; --forest:#0f3b22; --yellow:#ffd23f;
   --card:#fff; --ink:#14251b; --muted:#4f6357; --line:#d7e6dc; --off:#f1f4f2;
-  --warn:#9a5b00; --warn-soft:#fff3dc; --bad:#b3261e; --bad-soft:#fdecec; --blue:#1d4ed8; --blue-soft:#e8efff; --violet:#6d28d9; --violet-soft:#f1eafe; --amarelo:#eab308; --amarelo-soft:#fff7cc;
+  --warn:#9a5b00; --warn-soft:#fff3dc; --bad:#b3261e; --bad-soft:#fdecec; --blue:#1d4ed8; --blue-soft:#e8efff; --violet:#6d28d9; --violet-soft:#f1eafe; --amarelo:#eab308; --amarelo-soft:#fff7cc; --laranja:#ea580c; --laranja-soft:#ffedd5;
   --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
   --f-body:"Figtree","Segoe UI",system-ui,sans-serif;
   color-scheme:light;
@@ -114,6 +114,7 @@ a.btn{text-decoration:none;display:inline-block}
 .ev span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 .ev.s-atendido{background:var(--green-soft);border-left-color:var(--green)}
 .ev.s-nao-atendeu{background:var(--bad-soft);border-left-color:var(--bad)}
+.ev.s-pendencias{background:var(--laranja-soft);border-left-color:var(--laranja)}
 .ev.em-atend{background:var(--amarelo-soft);border-left-color:var(--amarelo)}
 .ev.s-cancelado{background:var(--off);border-left-color:#9aa8a0;text-decoration:line-through;opacity:.7}
 .ev.s-pendente{background:var(--violet-soft);border-left-color:var(--violet)}
@@ -137,6 +138,9 @@ a.btn{text-decoration:none;display:inline-block}
 .t-aguardando{background:var(--blue-soft);color:var(--blue)}
 .t-atendido{background:var(--green-soft);color:var(--green-deep)}
 .t-nao-atendeu{background:var(--bad-soft);color:var(--bad)}
+.t-pendencias{background:var(--laranja-soft);color:#9a3412}
+.item.pendencias{box-shadow:inset 4px 0 0 var(--laranja);padding-left:10px}
+.btn.pd{color:#9a3412;border-color:#fdba74}
 .t-emat{background:var(--amarelo-soft);color:#7a5a00}
 .item.em-atend{box-shadow:inset 4px 0 0 var(--amarelo);padding-left:10px}
 .item.nao-atendeu{box-shadow:inset 4px 0 0 var(--bad);padding-left:10px}
@@ -155,6 +159,7 @@ a.btn{text-decoration:none;display:inline-block}
 .nums button.num-lk b{display:block;font:800 1.8rem/1 var(--f-display);font-variant-numeric:tabular-nums;color:var(--bad)}
 .nums button.num-lk span{color:var(--muted);font-weight:600;font-size:.85rem}
 .nums button.num-lk.lk-canc{background:#fff3e0}.nums button.num-lk.lk-canc b,.nums button.num-lk.lk-canc em{color:#9a4b00}.nums button.num-lk.lk-canc:focus-visible{outline-color:#9a4b00}
+.nums button.num-lk.lk-pend{background:#ffedd5}.nums button.num-lk.lk-pend b,.nums button.num-lk.lk-pend em{color:#9a3412}
 .nums button.num-lk em{display:block;font-style:normal;font-size:.76rem;font-weight:700;color:var(--bad);margin-top:6px}
 #d-nao{width:min(1500px,calc(100vw - 32px))!important;max-width:none!important}
 #d-nao .tbl{overflow-x:auto}
@@ -320,7 +325,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
       <div class="grade-box"><div class="grade" id="grade"></div></div>
       <div class="legenda">
         <span><i style="background:var(--blue)"></i>Aguardando (vai ser atendido)</span><span><i style="background:var(--amarelo)"></i>Em atendimento (já puxado por alguém)</span>
-        <span><i style="background:var(--bad)"></i>Não atendeu / precisa reagendar</span><span><i style="background:var(--green)"></i>Atendido (concluído)</span><span><i style="background:var(--violet)"></i>Esperando confirmação do e-mail</span>
+        <span><i style="background:var(--bad)"></i>Não atendeu / precisa reagendar</span><span><i style="background:var(--green)"></i>Atendido (concluído)</span><span><i style="background:var(--laranja)"></i>Implantação com pendências (atendeu, mas não finalizou)</span><span><i style="background:var(--violet)"></i>Esperando confirmação do e-mail</span>
         <span><i style="background:#9aa8a0"></i>Cancelado</span><span>Clique num horário vazio para agendar (administradores também podem bloquear).</span>
       </div>
     </section>
@@ -331,7 +336,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
         <button type="button" data-f="hoje" aria-pressed="false">Hoje</button>
         <button type="button" data-f="passados" aria-pressed="false">Já passaram</button>
         <button type="button" data-f="todos" aria-pressed="false">Todos</button>
-        <select id="f-status" aria-label="Status" style="border-radius:999px;padding:5px 12px;border-color:transparent"><option value="">Todos os status</option><option value="aguardando">Aguardando</option><option value="pendente">Esperando confirmação</option><option value="atendido">Atendido</option><option value="nao-atendeu">Não atendeu</option><option value="cancelado">Cancelado</option></select>
+        <select id="f-status" aria-label="Status" style="border-radius:999px;padding:5px 12px;border-color:transparent"><option value="">Todos os status</option><option value="aguardando">Aguardando</option><option value="pendente">Esperando confirmação</option><option value="atendido">Atendido</option><option value="pendencias">Implantação com pendências</option><option value="nao-atendeu">Não atendeu</option><option value="cancelado">Cancelado</option></select>
       </div>
       <div id="lista" style="display:contents"></div>
     </div>
@@ -347,8 +352,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
         <div><h3>Por tipo de atendimento</h3><div class="barras" id="ind-tipo"></div></div>
       </div>
       <h3>Semana a semana</h3>
-      <div class="tbl"><table><thead><tr><th>Semana</th><th>Agendados</th><th>Atendidos</th><th>Não atendeu</th><th>Cancelados</th><th>Comparecimento</th></tr></thead><tbody id="ind-sem"></tbody></table></div>
-      <p class="muted" style="margin:10px 0 0;font-size:.85rem">Comparecimento = atendidos ÷ (atendidos + não atendeu). Marque o status depois de cada atendimento para os números ficarem certos.</p>
+      <div class="tbl"><table><thead><tr><th>Semana</th><th>Agendados</th><th>Atendidos</th><th>Com pendências</th><th>Não atendeu</th><th>Cancelados</th><th>Comparecimento</th></tr></thead><tbody id="ind-sem"></tbody></table></div>
+      <p class="muted" style="margin:10px 0 0;font-size:.85rem">Comparecimento = (atendidos + com pendências) ÷ (atendidos + com pendências + não atendeu). Marque o status depois de cada atendimento para os números ficarem certos.</p>
     </section>
 
     <section class="card" id="v-config" hidden>
@@ -599,7 +604,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
   var $=function(i){return document.getElementById(i)};
   var API='/api/agendamento', token='', lista=[], config=null, equipe=[], eu={}, emailOk=false, siteAgenda='https://agenda-whatsmenu.vercel.app';
   var aba='semana', filtro='proximos', semanaIni=null, atual=null, sujo=false, cfgEd=null;
-  var ROT={pendente:'Esperando confirmação',aguardando:'Aguardando',atendido:'Atendido','nao-atendeu':'Não atendeu',cancelado:'Cancelado'};
+  var ROT={pendente:'Esperando confirmação',aguardando:'Aguardando',atendido:'Atendido',pendencias:'Implantação com pendências','nao-atendeu':'Não atendeu',cancelado:'Cancelado'};
   var DS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'], DSL=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
   try{token=localStorage.getItem('impl-token')||'';}catch(e){}
   function guarda(t){token=t;try{t?localStorage.setItem('impl-token',t):localStorage.removeItem('impl-token');}catch(e){}}
@@ -836,7 +841,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
             (r.status==='cancelado'&&r.motivoCancelamento?'<div class="nt" style="color:var(--bad)">Motivo do cancelamento: '+esc(r.motivoCancelamento)+'</div>':'')+
             (r.notas?'<div class="nt">'+esc(r.notas)+'</div>':'')+'</div>'+
             '<div class="acoes"><a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r)+'">WhatsApp</a>'+(r.salaWhatsMenu&&r.status==='aguardando'?'<a class="btn g sm" target="_blank" rel="noopener" href="'+esc(r.salaWhatsMenu)+'">📹 Chamada</a>':'')+
-            (r.status==='aguardando'?(ema?'<button class="btn g sm" type="button" data-puxa="soltar" data-id="'+r.id+'">Soltar</button>':'<button class="btn y sm" type="button" data-puxa="puxar" data-id="'+r.id+'">🟡 Puxar para mim</button>')+'<button class="btn g sm" type="button" data-st="atendido" data-id="'+r.id+'">✓ Atendido</button><button class="btn g sm" type="button" data-st="nao-atendeu" data-id="'+r.id+'">Não atendeu</button>':'')+
+            (r.status==='aguardando'?(ema?'<button class="btn g sm" type="button" data-puxa="soltar" data-id="'+r.id+'">Soltar</button>':'<button class="btn y sm" type="button" data-puxa="puxar" data-id="'+r.id+'">🟡 Puxar para mim</button>')+'<button class="btn g sm" type="button" data-st="atendido" data-id="'+r.id+'">✓ Atendido</button><button class="btn g sm pd" type="button" data-st="pendencias" data-id="'+r.id+'" title="Atendeu e fez parte das configurações, mas não finalizou e não reagendou">⚠️ Com pendências</button><button class="btn g sm" type="button" data-st="nao-atendeu" data-id="'+r.id+'">Não atendeu</button>':'')+
             '<button class="btn sm" type="button" data-det="'+r.id+'">Detalhes</button></div></div>';
         }).join('')+'</section>';
     }).join('')||'<section class="card"><p class="vazio">Nenhum agendamento com esses filtros.</p></section>';
@@ -874,7 +879,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
       (r.status==='cancelado'&&r.motivoCancelamento?'<dt>Motivo</dt><dd style="color:var(--bad);font-weight:700">'+esc(r.motivoCancelamento)+'</dd>':'');
     var ac='<a class="btn wa sm" target="_blank" rel="noopener" href="'+wa(r)+'">Chamar no WhatsApp</a>'+(r.whatsapp?'<button type="button" class="btn g sm" data-tcm="'+r.id+'">📲 Mandar pela TousChat</button>':'');
     if(r.status==='aguardando')ac+=emAt(r)?'<button class="btn g sm" type="button" data-puxa="soltar">Soltar (voltar para azul)</button>':'<button class="btn y sm" type="button" data-puxa="puxar">🟡 Puxar para mim</button>';
-    if(r.status==='aguardando'||r.status==='pendente')ac+='<button class="btn g sm" type="button" data-s="atendido">✓ Atendido</button><button class="btn g sm" type="button" data-s="nao-atendeu">Não atendeu</button><button class="btn g sm" type="button" data-s="cancelado" style="color:var(--bad)">Cancelar</button>';
+    if(r.status==='aguardando'||r.status==='pendente')ac+='<button class="btn g sm" type="button" data-s="atendido">✓ Atendido</button><button class="btn g sm pd" type="button" data-s="pendencias" title="Atendeu e fez parte das configurações, mas não finalizou e não reagendou">⚠️ Implantação com pendências</button><button class="btn g sm" type="button" data-s="nao-atendeu">Não atendeu</button><button class="btn g sm" type="button" data-s="cancelado" style="color:var(--bad)">Cancelar</button>';
     else ac+='<button class="btn g sm" type="button" data-s="aguardando">Voltar para aguardando</button>';
     $('dd-acoes').innerHTML=ac;
     $('dd-chamada').hidden=!r.linkChamada;
@@ -1002,12 +1007,12 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     var dias=+$('f-per').value,hoje=hojeBR(),ini=somaDias(hoje,-dias+1);
     var it=filtrados().filter(function(r){return r.data>=ini&&r.data<=hoje&&r.status!=='pendente';});
     var cnt=function(s){return it.filter(function(r){return r.status===s}).length;};
-    var at=cnt('atendido'),na=cnt('nao-atendeu'),ca=cnt('cancelado'),ag=it.length-ca,aguard=it.filter(function(r){return r.status==='aguardando'&&inicioMs(r)<Date.now()}).length;
+    var at=cnt('atendido'),pd=cnt('pendencias'),na=cnt('nao-atendeu'),ca=cnt('cancelado'),ag=it.length-ca,aguard=it.filter(function(r){return r.status==='aguardando'&&inicioMs(r)<Date.now()}).length;
     var rem=it.filter(function(r){return (r.hist||[]).some(function(h){return /^Remarcado/.test(h.texto)})}).length;
     var link=it.filter(function(r){return r.origem!=='equipe'}).length;
-    var taxa=at+na?Math.round(at/(at+na)*100)+'%':'—';
-    $('ind-nums').innerHTML=[[ag,'agendados'],[at,'atendidos'],[na,'não atenderam'],[ca,'cancelados'],[taxa,'comparecimento'],[rem,'remarcados'],[link+' / '+(it.length-link),'pelo link / pela equipe'],[aguard,'já passaram sem status']]
-      .map(function(n){return n[1]==='não atenderam'?'<button type="button" class="num-lk" id="ind-nao" data-lst="nao-atendeu" title="Ver a lista de clientes que não atenderam"><b>'+n[0]+'</b><span>'+n[1]+'</span><em>Ver clientes →</em></button>':n[1]==='cancelados'?'<button type="button" class="num-lk lk-canc" id="ind-canc" data-lst="cancelado" title="Ver a lista de clientes que cancelaram"><b>'+n[0]+'</b><span>'+n[1]+'</span><em>Ver clientes →</em></button>':'<div><b>'+n[0]+'</b><span>'+n[1]+'</span></div>'}).join('');
+    var taxa=at+pd+na?Math.round((at+pd)/(at+pd+na)*100)+'%':'—';
+    $('ind-nums').innerHTML=[[ag,'agendados'],[at,'atendidos'],[pd,'com pendências'],[na,'não atenderam'],[ca,'cancelados'],[taxa,'comparecimento'],[rem,'remarcados'],[link+' / '+(it.length-link),'pelo link / pela equipe'],[aguard,'já passaram sem status']]
+      .map(function(n){return n[1]==='com pendências'?'<button type="button" class="num-lk lk-pend" id="ind-pend" data-lst="pendencias" title="Ver a lista de clientes com implantação pendente"><b>'+n[0]+'</b><span>'+n[1]+'</span><em>Ver clientes →</em></button>':n[1]==='não atenderam'?'<button type="button" class="num-lk" id="ind-nao" data-lst="nao-atendeu" title="Ver a lista de clientes que não atenderam"><b>'+n[0]+'</b><span>'+n[1]+'</span><em>Ver clientes →</em></button>':n[1]==='cancelados'?'<button type="button" class="num-lk lk-canc" id="ind-canc" data-lst="cancelado" title="Ver a lista de clientes que cancelaram"><b>'+n[0]+'</b><span>'+n[1]+'</span><em>Ver clientes →</em></button>':'<div><b>'+n[0]+'</b><span>'+n[1]+'</span></div>'}).join('');
     var val=it.filter(function(r){return r.status!=='cancelado'});
     barras('ind-dow',[1,2,3,4,5,6,0].map(function(w){return [DSL[w],val.filter(function(r){return dow(r.data)===w}).length]}).filter(function(p,i){return p[1]||i<6}));
     var hs={};val.forEach(function(r){var k=r.hora.slice(0,2)+'h';hs[k]=(hs[k]||0)+1;});
@@ -1019,8 +1024,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
     var linhas=[],seg=segunda(hoje);
     for(var w=0;w<Math.max(4,Math.ceil(dias/7));w++){
       var a=somaDias(seg,-7*w),b=somaDias(a,6),s=filtrados().filter(function(r){return r.data>=a&&r.data<=b&&r.status!=='pendente'});
-      var sat=s.filter(function(r){return r.status==='atendido'}).length,sna=s.filter(function(r){return r.status==='nao-atendeu'}).length,sca=s.filter(function(r){return r.status==='cancelado'}).length;
-      linhas.push('<tr><td>'+br(a)+' a '+br(b)+'</td><td>'+(s.length-sca)+'</td><td>'+sat+'</td><td>'+sna+'</td><td>'+sca+'</td><td>'+(sat+sna?Math.round(sat/(sat+sna)*100)+'%':'—')+'</td></tr>');
+      var sat=s.filter(function(r){return r.status==='atendido'}).length,spd=s.filter(function(r){return r.status==='pendencias'}).length,sna=s.filter(function(r){return r.status==='nao-atendeu'}).length,sca=s.filter(function(r){return r.status==='cancelado'}).length;
+      linhas.push('<tr><td>'+br(a)+' a '+br(b)+'</td><td>'+(s.length-sca)+'</td><td>'+sat+'</td><td>'+spd+'</td><td>'+sna+'</td><td>'+sca+'</td><td>'+(sat+spd+sna?Math.round((sat+spd)/(sat+spd+sna)*100)+'%':'—')+'</td></tr>');
     }
     $('ind-sem').innerHTML=linhas.join('');
   }
@@ -1031,6 +1036,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--green-deep)}
   function chaveCli(r){var n=String(r.whatsapp||'').replace(/\D/g,'').slice(-8);return n.length>=8?'t'+n:'e'+String(r.email||r.nome||r.id).trim().toLowerCase();}
   var modoLst='nao-atendeu';
   var LST={
+    'pendencias':{tit:'Clientes com implantação pendente',rel:'CLIENTES COM IMPLANTAÇÃO PENDENTE',arq:'clientes-implantacao-pendente',n:'Atendimentos',tag:'t-pendencias',
+      msg:function(r){return 'Olá, '+String(r.nome||'').split(' ')[0]+'! Aqui é da WhatsMenu. No nosso atendimento do dia '+br(r.data)+' às '+r.hora+' começamos a configuração da sua loja, mas ainda faltam algumas etapas para concluir a implantação. Vamos marcar um novo horário para finalizar? É só me dizer o melhor dia e horário 😊';}},
     'nao-atendeu':{tit:'Clientes que não atenderam',rel:'CLIENTES QUE NÃO ATENDERAM',arq:'clientes-nao-atenderam',n:'Tentativas',tag:'t-nao-atendeu',
       msg:function(r){return 'Olá, '+String(r.nome||'').split(' ')[0]+'! Aqui é da WhatsMenu. Tentamos falar com você no atendimento agendado do dia '+br(r.data)+' às '+r.hora+', mas não conseguimos contato. Vamos remarcar um novo horário para concluir sua implantação?';}},
     'cancelado':{tit:'Clientes que cancelaram',rel:'CLIENTES QUE CANCELARAM',arq:'clientes-cancelaram',n:'Cancelamentos',tag:'t-cancelado',
