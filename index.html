@@ -198,8 +198,9 @@ mark.cy{background:#00ffff;color:inherit;padding:0 2px;-webkit-box-decoration-br
 @media (prefers-reduced-motion:reduce){.pdf h3.gs-flash,.pdf h2.gs-flash{animation:none}.gbar-prog span{transition:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Tutorial PDV: pisca até o atendente abrir pela primeira vez */
-.tut-nav.pisca{animation:tutPisca 1.4s ease-in-out infinite}
-@keyframes tutPisca{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.0)}50%{box-shadow:0 0 0 6px rgba(255,210,63,.75);background:#ffd23f;color:#14251b}}
+.tut-nav.pisca,nav.steps a.tut-nav.pisca{animation:tutPisca 1s ease-in-out infinite!important;position:relative}
+@keyframes tutPisca{0%,100%{background:#fff;color:#0b5d2a;box-shadow:0 3px 0 #0b5d2a,0 0 0 0 rgba(255,210,63,0);transform:scale(1)}50%{background:#ffd23f;color:#1a1300;box-shadow:0 3px 0 #b8860b,0 0 0 8px rgba(255,210,63,.55),0 0 22px 6px rgba(255,230,120,.9);transform:scale(1.08)}}
+.tut-nav.pisca::after{content:"NOVO";position:absolute;top:-9px;right:-8px;background:#e11d48;color:#fff;font-size:10px;font-weight:900;padding:2px 6px;border-radius:999px;letter-spacing:.04em}
 @media (prefers-reduced-motion:reduce){.tut-nav.pisca{animation:none;outline:3px solid #ffd23f}}
 /* Respostas rápidas */
 .rr-back{font:600 .9rem var(--f-body);background:var(--green-soft);color:var(--green-deep);border:0;border-radius:8px;padding:8px 14px;cursor:pointer;margin-bottom:16px}
@@ -1047,6 +1048,6 @@ document.querySelectorAll('.copy').forEach(function(btn){
 <script src="alertas.js" defer></script>
 <script src="glass.js" defer></script>
 <script src="transferencias.js" defer></script>
-<script>(function(){var a=document.getElementById('tut-nav');if(!a)return;try{if(localStorage.getItem('wm-tut-visto'))a.classList.remove('pisca');}catch(e){}a.addEventListener('click',function(){try{localStorage.setItem('wm-tut-visto','1');}catch(e){}a.classList.remove('pisca');});})();</script>
+<script>(function(){var a=document.getElementById('tut-nav');if(!a)return;try{if(localStorage.getItem('wm-tut-visto2'))a.classList.remove('pisca');}catch(e){}a.addEventListener('click',function(){try{localStorage.setItem('wm-tut-visto2','1');}catch(e){}a.classList.remove('pisca');});})();</script>
 </body>
 </html>

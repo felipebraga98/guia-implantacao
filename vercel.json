@@ -9,6 +9,23 @@
     {
       "source": "/t/:codigo",
       "destination": "/tutorial-pdv.html"
+    },
+    {
+      "source": "/:codigo([A-Za-z0-9_-]{10})",
+      "destination": "/tutorial-pdv.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "tutorial-pdv-wm.vercel.app"
+        }
+      ],
+      "destination": "/tutorial-pdv.html",
+      "permanent": false
     }
   ]
 }

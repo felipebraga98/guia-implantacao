@@ -275,10 +275,11 @@ const salva=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 const tela=id=>{document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id));window.scrollTo(0,0);};
 
 // ===== link exclusivo para o cliente (/t/<código>) e botão de gerar link (equipe) =====
-const MODO_CLIENTE=/^\/t\//.test(location.pathname);
+const COD_M=location.pathname.match(/^\/(?:t\/)?([A-Za-z0-9_-]{6,20})\/?$/);
+const MODO_CLIENTE=!!COD_M;
 let TK='';try{TK=localStorage.getItem('impl-token')||'';}catch(e){}
 if(MODO_CLIENTE){
-  const cod=location.pathname.split('/')[2]||'';
+  const cod=COD_M[1];
   fetch('/api/tutorial?acao=valida&t='+encodeURIComponent(cod),{cache:'no-store'}).then(r=>r.ok?r.json():{ok:false}).then(j=>{
     if(!j.ok){$('invalido').hidden=false;$('iniciar').disabled=true;$('pular-capa').hidden=true;}}).catch(()=>{});
 }else if(TK){
