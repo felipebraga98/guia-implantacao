@@ -7,6 +7,10 @@
   ],
   "rewrites": [
     {
+      "source": "/pdv",
+      "destination": "/tutorial-pdv.html"
+    },
+    {
       "source": "/t/:codigo",
       "destination": "/tutorial-pdv.html"
     },
@@ -24,7 +28,7 @@
           "value": "tutorial-pdv-wm.vercel.app"
         }
       ],
-      "destination": "/tutorial-pdv.html",
+      "destination": "/pdv",
       "permanent": false
     }
   ]

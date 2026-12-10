@@ -60,11 +60,10 @@ button{font:inherit;cursor:pointer}
     <div class="acoes"><button class="btn" id="iniciar">Começar o tour →</button><button class="btn link" id="pular-capa">Pular tutorial</button></div>
     <div id="share" hidden>
       <div class="sh-t">🔗 Enviar este tutorial para um cliente</div>
-      <p class="sh-d">Cada clique gera um link novo e exclusivo para um cliente. É só colar no WhatsApp dele.</p>
-      <div class="sh-row"><input id="sh-url" readonly placeholder="Clique no botão para gerar o link" aria-label="Link para o cliente"><button class="btn" id="sh-btn">Copiar link para o cliente</button></div>
+      <p class="sh-d">É o mesmo link para todos os clientes. Cada um continua de onde parou no próprio aparelho. É só colar no WhatsApp dele.</p>
+      <div class="sh-row"><input id="sh-url" readonly value="https://tutorial-pdv-wm.vercel.app" aria-label="Link para o cliente"><button class="btn" id="sh-btn">Copiar link para o cliente</button></div>
       <p class="sh-msg" id="sh-msg" role="status"></p>
     </div>
-    <div id="invalido" hidden><b>Este link não é válido.</b> Peça um novo link ao suporte WhatsMenu.</div>
     <p style="margin:14px 0 0;font-size:.85rem;color:var(--mut)">Cerca de 10 minutos · use as setas ← → do teclado · seu progresso fica salvo neste navegador</p>
   </div>
 </section>
@@ -278,25 +277,16 @@ let st={i:0,visto:false};try{Object.assign(st,JSON.parse(localStorage.getItem(KE
 const salva=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
 const tela=id=>{document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id));window.scrollTo(0,0);};
 
-// ===== link exclusivo para o cliente (/t/<código>) e botão de gerar link (equipe) =====
-const COD_M=location.pathname.match(/^\/(?:t\/)?([A-Za-z0-9_-]{6,20})\/?$/);
-const MODO_CLIENTE=!!COD_M;
+// ===== link do tutorial para o cliente (o mesmo para todos) =====
+const LINK_CLIENTE='https://tutorial-pdv-wm.vercel.app';
+const NO_GUIA=/guia-whatsmenu|^localhost$|^127\.0\.0\.1$/.test(location.hostname)&&!/^\/(?:t\/)?[A-Za-z0-9_-]{10}\/?$/.test(location.pathname);
 let TK='';try{TK=localStorage.getItem('impl-token')||'';}catch(e){}
-if(MODO_CLIENTE){
-  const cod=COD_M[1];
-  fetch('/api/tutorial?acao=valida&t='+encodeURIComponent(cod),{cache:'no-store'}).then(r=>r.ok?r.json():{ok:false}).then(j=>{
-    if(!j.ok){$('invalido').hidden=false;$('iniciar').disabled=true;$('pular-capa').hidden=true;}}).catch(()=>{});
-}else if(TK){
+if(NO_GUIA&&TK){
   $('share').hidden=false;
   $('sh-btn').onclick=async()=>{
-    const b=$('sh-btn');b.disabled=true;$('sh-msg').textContent='';
-    try{const r=await fetch('/api/tutorial?acao=gerar',{method:'POST',headers:{Authorization:'Bearer '+TK}});const j=await r.json();
-      if(!r.ok)throw new Error(j.erro||'Não foi possível gerar o link.');
-      $('sh-url').value=j.url;
-      try{await navigator.clipboard.writeText(j.url);$('sh-msg').textContent='✅ Link copiado! Cole no WhatsApp do cliente. O próximo clique gera outro link.';}
-      catch(e){$('sh-url').select();$('sh-msg').textContent='Link gerado. Copie o texto acima (Ctrl+C) e mande para o cliente.';}
-    }catch(e){$('sh-msg').textContent=e.message;}
-    b.disabled=false;
+    $('sh-url').value=LINK_CLIENTE;
+    try{await navigator.clipboard.writeText(LINK_CLIENTE);$('sh-msg').textContent='✅ Link copiado! Cole no WhatsApp do cliente.';}
+    catch(e){$('sh-url').select();$('sh-msg').textContent='Copie o link acima (Ctrl+C) e mande para o cliente.';}
   };
 }
 $('roteiro').innerHTML=PARTES.map(p=>'<li>'+p.ic+' '+esc(p.t)+'</li>').join('');
@@ -379,7 +369,6 @@ function fim(pulou){
 }
 $('partes').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;vai(SEQ.findIndex(s=>s[0]===+b.dataset.p&&s[1]===0));});
 $('recomecar').onclick=()=>vai(0);
-const NO_GUIA=!MODO_CLIENTE&&/guia-whatsmenu|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 if(!NO_GUIA)$('ir-home').textContent='🏠 Voltar ao início';else $('home-fixo').hidden=false;
 $('ir-home').onclick=()=>{if(!NO_GUIA)tela('capa');else location.href='/index.html';};
 function confete(n){
