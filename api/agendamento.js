@@ -52,8 +52,8 @@ const PADRAO = {
   textoSucesso: 'Te espero {quando}, para configurarmos o seu painel e você faturar ainda mais com a WhatsMenu! Desde já, te desejo todo o sucesso! 💚',
   icsChave: '',
 };
-const STATUS = ['pendente', 'aguardando', 'atendido', 'nao-atendeu', 'cancelado'];
-const OCUPA = ['aguardando', 'atendido', 'nao-atendeu'];
+const STATUS = ['pendente', 'aguardando', 'atendido', 'pendencias', 'nao-atendeu', 'cancelado'];
+const OCUPA = ['aguardando', 'atendido', 'pendencias', 'nao-atendeu'];
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -897,6 +897,7 @@ module.exports = async function handler(req, res) {
         let extra = '';
         if (ultimo && ultimo.status === 'cancelado') extra = ' O último agendamento desse cliente foi CANCELADO.';
         else if (ultimo && ultimo.status === 'nao-atendeu') extra = ' O cliente tinha um atendimento ' + comArtigo(dataBonita(ultimo.data)) + ' e não atendeu; ele precisa reagendar.';
+        else if (ultimo && ultimo.status === 'pendencias') extra = ' O cliente foi atendido ' + comArtigo(dataBonita(ultimo.data)) + ', mas a implantação ficou com pendências (não foi finalizada); ele precisa agendar um novo horário para concluir.';
         else if (ultimo && ultimo.status === 'atendido') extra = ' O último atendimento desse cliente já foi realizado (' + dataBonita(ultimo.data) + ').';
         return res.status(200).json({ ok: true, encontrado: false, mensagem: 'Não encontrei nenhum agendamento futuro para este cliente.' + extra + ' Diga com gentileza que não localizou o agendamento e ofereça você mesma os dias e horários livres (use a habilidade "Consultar horários da agenda" e envie todos numa única mensagem). Antes de dizer isso, se o cliente disse que agendou com outro e-mail ou número, procure de novo com esse e-mail.' });
       }
