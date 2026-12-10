@@ -173,7 +173,7 @@ button{font:inherit;cursor:pointer}
     <p class="sub" id="f-sub">Agora você já sabe abrir o caixa, vender, receber e usar as ferramentas de marketing. Quer rever alguma parte?</p>
     <h3 style="margin:18px 0 0;font:900 1.1rem var(--f)">Rever uma parte</h3>
     <div class="partes" id="partes"></div>
-    <div class="acoes"><button class="btn sec" id="recomecar">Fazer o tour de novo</button></div>
+    <div class="acoes"><button class="btn" id="ir-home">🏠 Voltar para o Home</button><button class="btn sec" id="recomecar">Fazer o tour de novo</button></div>
     <p style="text-align:center;color:var(--mut);font-size:.88rem;margin:16px 0 0">Ficou com dúvida? Fale com o suporte WhatsMenu pelo botão de ajuda do seu painel.</p>
   </div>
 </section>
@@ -195,7 +195,7 @@ var PARTES=[
 {id:'caixa',ic:'💰',t:'Abrindo o caixa',r:'O primeiro passo do dia: identificar quem vai trabalhar no caixa.',passos:[
  P('Clique em Caixa fechado','Clique no aviso do topo (ou na aba Caixa) para abrir a tela de abertura.','caixa',[370,4,142,38]),
  P('Escolha o operador','Selecione quem vai trabalhar no caixa. Só aparecem operadores com perfil Caixa ou Gerente, cadastrados em Ajustes › Operadores de Caixa.','caixa',[279,241,301,41]),
- P('Digite a senha do operador','É a senha de 4 dígitos daquele operador. O olho ao lado mostra o que você digitou.','caixa',[279,285,301,41]),
+ P('Digite a senha do operador','É a senha cadastrada para aquele operador. O olho ao lado mostra o que você digitou.','caixa',[279,285,301,41]),
  P('Informe o fundo de troco','Quanto dinheiro já está na gaveta. Se esse operador já tinha um caixa aberto, o turno continua de onde parou e o fundo não muda.','caixa',[279,327,301,44]),
  P('Entrar no caixa','Pronto! Com o caixa aberto, o aviso do topo fica verde e você já pode vender.','caixa',[279,392,301,38])]},
 
@@ -236,7 +236,7 @@ var PARTES=[
  P('…e digita a senha','Depois é só tocar numa mesa livre, criar as comandas e lançar o pedido. Para fechar a conta: Metade, Por pessoa ou pagamento parcial.','mesas-login',[279,263,301,87],'<b>Chamados:</b> quando o cliente chama pelo QR Code da mesa, o sino toca. Depois de atender, clique em <b>Resolver</b>.')]},
 
 {id:'equipe',ic:'🧑‍💼',t:'Operadores de caixa',r:'Quem abre, opera e fecha o caixa.',passos:[
- P('Novo operador','Nome, senha de 4 dígitos e tipo (Caixa ou Gerente). Criar, editar ou excluir pede a senha financeira.','operadores',[689,173,77,36]),
+ P('Novo operador','Nome, senha e tipo (Caixa ou Gerente). Criar, editar ou excluir pede a senha financeira.','operadores',[689,173,77,36]),
  P('Cadastro padrão','A loja já vem com um operador padrão protegido. Cadastre um para cada pessoa e saiba quem abriu e fechou cada turno.','operadores',[93,222,672,97])]},
 
 {id:'gestao',ic:'📖',t:'Cardápio, clientes e fiado',r:'O que você vende, para quem e quem paga depois.',passos:[
@@ -375,6 +375,8 @@ function fim(pulou){
 }
 $('partes').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;vai(SEQ.findIndex(s=>s[0]===+b.dataset.p&&s[1]===0));});
 $('recomecar').onclick=()=>vai(0);
+if(MODO_CLIENTE)$('ir-home').textContent='🏠 Voltar ao início';
+$('ir-home').onclick=()=>{if(MODO_CLIENTE)tela('capa');else location.href='/index.html';};
 function confete(n){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const cores=['#00a63e','#ffd23f','#2563eb','#f97316','#7c3aed','#ffffff'];
