@@ -92,6 +92,11 @@ module.exports = async function handler(req, res) {
         const id = limpa(b.id, 40), nome = limpa(b.nome, 40);
         const atual = cats.find((c) => c.id === id);
         if (!atual) return res.status(404).json({ erro: 'Categoria não encontrada. Atualize a página.' });
+        // "Só admin": a aba (e os clientes dela) só aparece para administradores
+        if (typeof b.soAdmin === 'boolean' && !b.nome) {
+          await redis(['HSET', CATS, id, JSON.stringify(Object.assign({}, atual, { soAdmin: b.soAdmin, editadoPor: eu.nome || eu.usuario, editadoEm: new Date().toISOString() }))]);
+          return res.status(200).json({ categorias: await lerCategorias() });
+        }
         if (nome.length < 2) return res.status(400).json({ erro: 'Escreva o novo nome da categoria.' });
         if (cats.some((c) => c.id !== id && c.nome.toLowerCase() === nome.toLowerCase())) return res.status(400).json({ erro: 'Já existe uma categoria com esse nome.' });
         await redis(['HSET', CATS, id, JSON.stringify(Object.assign({}, atual, { nome, editadoPor: eu.nome || eu.usuario, editadoEm: new Date().toISOString() }))]);
@@ -117,7 +122,9 @@ module.exports = async function handler(req, res) {
     }
     let CHAVE = LISTAS[nomeLista];
     if (nomeLista === 'integ') {
-      const cats = await lerCategorias();
+      let cats = await lerCategorias();
+      const euI = await equipeLogada(req);
+      if (!(euI && euI.admin)) cats = cats.filter((c) => !c.soAdmin); // abas "só admin" ficam escondidas de quem não é administrador
       if (req.method === 'GET') {
         const clientes = {};
         for (const c of cats) clientes[c.id] = await lerLista(chaveCat(c.id));
