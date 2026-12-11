@@ -7,6 +7,7 @@
 
 const BASE = require('./_base-conhecimento.js');
 const BASE_TI = require('./_base-informatica.js');
+const BASE_FISCAL = require('./_base-fiscal.js');
 const crypto = require('crypto');
 const { cfg, redis, equipeLogada, limpa } = require('./_equipe.js');
 const temBanco = () => { const c = cfg(); return !!(c.url && c.token); };
@@ -41,6 +42,10 @@ PERGUNTAS SOBRE O WHATSMENU (telas, menus, botões, configurações, planos, pre
   2. perguntar ao cliente como essa opção ou sugestão vai melhorar a operação dele (o que ele ganha, que problema resolve, com que frequência acontece) e registrar essa resposta no card.
   Inclua também, na mensagem sugerida para o cliente, a pergunta de como isso ajudaria a operação dele.
 - A regra "responda somente com o que está nesta base" escrita dentro da base vale APENAS para informações específicas do WhatsMenu, não para conversa e perguntas gerais.
+
+NOTA FISCAL (NFC-e, Grove NFe, SEFAZ, rejeições, certificado, CSC, NCM, CFOP, CST/CSOSN, XML, contador):
+- Quando a BASE FISCAL aparecer no fim destas instruções, use-a e siga a seção F0 dela. Para erro com código (ex.: "rejeição 539", "erro 462"), procure o código na tabela F9 e responda: código e texto da SEFAZ; o que significa em linguagem simples; o que fazer, passo a passo; quem resolve (lojista, contador, SEFAZ ou Suporte Técnico); e uma mensagem curta para o cliente.
+- Nunca escolha NCM, CFOP, CST, CSOSN, CEST ou cClassTrib pelo cliente: quem define é o contador do lojista.
 
 SEGURANÇA:
 - Nunca peça, guarde ou repita senhas, dados de cartão ou dados pessoais de clientes. Se o atendente colar algo assim, avise para não compartilhar.
@@ -82,6 +87,14 @@ async function contaUso(ip) {
     return Number(j[0] && j[0].result) || 0;
   } catch (e) { return 0; }
 }
+
+// A base fiscal (~30 mil tokens) só entra quando a conversa é sobre nota fiscal ou quando vem print/áudio sem texto
+const RX_FISCAL = /nota|nfc|nf-?e\b|fiscal|sefaz|rejei|cstat|xml|certificad|\bcsc\b|token|\bncm\b|cfop|\bcst\b|csosn|\bcest\b|danfe|qr ?code|grove|conting[eê]n|inutiliz|cupom fiscal|imposto|tribut|\bibs\b|\bcbs\b|cclasstrib|gtin|contador|inscri[cç][aã]o estadual|(erro|c[oó]digo|status|rejei\w*)\s*:?\s*\d{3,4}/i;
+function precisaFiscal(textos, temMidiaSemTexto) {
+  if (temMidiaSemTexto) return true;
+  return textos.some((t) => RX_FISCAL.test(String(t || '')));
+}
+const BLOCO_FISCAL = '\n\n===== BASE FISCAL (NFC-e, rejeições da SEFAZ, Grove NFe) =====\n' + BASE_FISCAL;
 
 async function chamaGemini(modelo, contents, extra) {
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelo) + ':generateContent', {
@@ -228,7 +241,8 @@ module.exports = async function handler(req, res) {
 
   try {
     const modelo = process.env.GEMINI_MODEL || MODELO_PADRAO;
-    const extra = await ensinado();
+    const fiscal = precisaFiscal([pergunta, body.dica].concat(hist.slice(-4).map((m) => m && m.texto)), !!img || (!!audio && !String(body.dica || '').trim()));
+    const extra = (fiscal ? BLOCO_FISCAL : '') + await ensinado();
     let { status, j } = await chamaGemini(modelo, contents, extra);
     if (status === 404 && !process.env.GEMINI_MODEL) ({ status, j } = await chamaGemini(MODELO_RESERVA, contents, extra));
     if (status === 429) return res.status(429).json({ erro: 'O limite gratuito do Gemini foi atingido. Espere um minuto e tente de novo.' });
