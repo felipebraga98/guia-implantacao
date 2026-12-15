@@ -73,13 +73,13 @@ a{color:var(--green-deep)}
     <a class="back" href="./">← Voltar ao Suporte</a>
     <div class="eyebrow">Suporte · WhatsMenu</div>
     <h1>Procedimentos do Suporte</h1>
-    <p class="sub">Passo a passo dos procedimentos internos: notas fiscais (Grove NFC-e), liberação de NFC-e no Sul e em Santa Catarina, impressão automática no Firefox, status do Asaas e acessos das ferramentas da equipe.</p>
+    <p class="sub">Passo a passo dos procedimentos internos: notas fiscais (Grove NFC-e), liberação de NFC-e no Sul, em Santa Catarina e no Mato Grosso do Sul (testes em homologação), impressão automática no Firefox, status do Asaas e acessos das ferramentas da equipe.</p>
   </header>
 
   <div class="tools">
-    <input id="q" type="search" placeholder="Buscar: nfc-e, santa catarina, focus, csc, firefox, asaas…" aria-label="Buscar procedimento">
+    <input id="q" type="search" placeholder="Buscar: nfc-e, santa catarina, mato grosso do sul, homologação, focus, csc, firefox, asaas…" aria-label="Buscar procedimento">
     <nav class="nav" aria-label="Procedimentos">
-      <a href="#acessos">🔐 Acessos da equipe</a><a href="#grove-dados">🧾 Dados da Grove NFC-e</a><a href="#nfce-sul">🌧️ NFC-e no Sul</a><a href="#nfce-sc">🏖️ NFC-e em Santa Catarina</a><a href="#firefox">🖨️ Impressão automática no Firefox</a><a href="#asaas">💳 Status do Asaas</a>
+      <a href="#acessos">🔐 Acessos da equipe</a><a href="#grove-dados">🧾 Dados da Grove NFC-e</a><a href="#nfce-sul">🌧️ NFC-e no Sul</a><a href="#nfce-sc">🏖️ NFC-e em Santa Catarina</a><a href="#nfce-ms">🌾 NFC-e no MS (homologação)</a><a href="#firefox">🖨️ Impressão automática no Firefox</a><a href="#asaas">💳 Status do Asaas</a>
     </nav>
   </div>
 
@@ -192,6 +192,124 @@ Seria um cliente de Santa Catarina.</div>
       <li>O lojista fala com a contabilidade para gerar o <b>CSC</b> e o <b>ID Token</b> e troca os <code>0</code> na Grove NFC-e.</li>
       <li>Seguir o procedimento padrão: explicar a <b>taxa de conveniência</b> e orientar o preenchimento dos <b>dados fiscais</b> dos produtos.</li>
     </ol>
+  </section>
+
+  <!-- NFC-E NO MATO GROSSO DO SUL -->
+  <section class="card proc" id="nfce-ms">
+    <h2>🌾 Liberação de NFC-e no Mato Grosso do Sul (testes em homologação)</h2>
+    <p class="quando">No MS, a emissão em produção só é liberada depois que a empresa faz <b>3 testes em homologação</b> (ambiente de teste da SEFAZ, sem valor fiscal): <b>emitir</b> uma NFC-e, <b>cancelar</b> essa nota e <b>inutilizar</b> uma numeração. Sinal de que o cliente precisa disso: ao emitir pelo sistema aparece <code>Rejeição: Emissor não habilitado para emissão da NF-e/NFC-e</code> (código <b>781</b>).</p>
+    <div class="aviso">O erro 781 vem da <b>SEFAZ</b>, não do sistema. Além dos testes abaixo, a <b>contabilidade</b> precisa confirmar que a empresa está <b>credenciada para NFC-e na SEFAZ-MS</b> e sem pendências. Os testes são feitos por um <b>líder</b> (precisa do acesso à Focus).</div>
+
+    <h3>1. Pegar o token de homologação na Focus</h3>
+    <ol>
+      <li>Entrar em <a href="https://app-v2.focusnfe.com.br/auth/login" target="_blank" rel="noopener">app-v2.focusnfe.com.br</a> › <b>Empresas</b> › editar a empresa do cliente (conferir o CNPJ).</li>
+      <li>Aba <b>Tokens</b>: copiar o <b>Token de Homologação</b>. <b>Não</b> usar o Token de Produção (esse o sistema usa sozinho).</li>
+      <li>Na aba <b>Documentos fiscais</b>, anotar a <b>série</b> e o <b>próximo número de homologação</b> (para escolher um número livre para inutilizar).</li>
+    </ol>
+    <div class="aviso">Token e CSC são senhas da empresa: <b>nunca</b> colar em chat, card, grupo ou print. O token de produção emite notas reais.</div>
+
+    <h3>2. Preparar o Postman</h3>
+    <ol>
+      <li>Abrir o <b>Postman</b> (não dá para fazer pelo navegador: abrir o link na barra de endereços dá "Endpoint não encontrado").</li>
+      <li>Criar uma requisição nova (<b>+</b> ou <b>Ctrl+T</b>).</li>
+      <li>Aba <b>Authorization</b> › <b>Basic Auth</b> › <b>Username</b> = token de homologação · <b>Password</b> = vazio. Fazer isso em <b>toda aba nova</b> (ou duplicar uma aba que já funciona: botão direito › Duplicate).</li>
+      <li>Aba <b>Body</b> › <b>raw</b> › <b>JSON</b>.</li>
+    </ol>
+
+    <h3>3. Emitir a NFC-e de teste</h3>
+    <p>Método <b>POST</b> · URL: <code>https://homologacao.focusnfe.com.br/v2/nfce?ref=TESTE001</code> · Body (trocar o <b>CNPJ</b> e a <b>data</b>):</p>
+    <div class="msg" data-copia>{
+  "cnpj_emitente": "CNPJ_SO_NUMEROS",
+  "data_emissao": "2026-12-14T23:05:00-04:00",
+  "natureza_operacao": "Venda ao consumidor",
+  "presenca_comprador": "1",
+  "modalidade_frete": "9",
+  "local_destino": "1",
+  "items": [
+    {
+      "numero_item": "1",
+      "codigo_produto": "1",
+      "descricao": "NOTA FISCAL EMITIDA EM AMBIENTE DE HOMOLOGACAO - SEM VALOR FISCAL",
+      "codigo_ncm": "21069090",
+      "cfop": "5102",
+      "unidade_comercial": "UN",
+      "quantidade_comercial": "1",
+      "valor_unitario_comercial": "10.00",
+      "unidade_tributavel": "UN",
+      "quantidade_tributavel": "1",
+      "valor_unitario_tributavel": "10.00",
+      "valor_bruto": "10.00",
+      "icms_origem": "0",
+      "icms_situacao_tributaria": "102"
+    }
+  ],
+  "formas_pagamento": [
+    { "forma_pagamento": "01", "valor_pagamento": "10.00" }
+  ]
+}</div>
+    <ul>
+      <li><b>data_emissao:</b> data e hora de <b>alguns minutos atrás</b>, no fuso do MS (<code>-04:00</code>, 1 hora a menos que Brasília). Hora no futuro faz o cancelamento falhar (erro 577).</li>
+      <li><b>NCM / CFOP / CSOSN:</b> o exemplo serve para Simples Nacional; se der rejeição fiscal, usar os de um produto real do cliente (o contador informa).</li>
+      <li>Clicar em <b>Send</b>. Resposta certa: <code>"status": "autorizado"</code>. <b>Anotar</b> a ref, o <b>número</b> e o <b>protocolo</b>.</li>
+    </ul>
+
+    <h3>4. Cancelar a nota (logo em seguida)</h3>
+    <p>Método <b>DELETE</b> (atenção: trocar o GET/POST para DELETE) · URL: <code>https://homologacao.focusnfe.com.br/v2/nfce/TESTE001</code> · Body:</p>
+    <div class="msg" data-copia>{ "justificativa": "Teste de cancelamento em homologacao" }</div>
+    <p>Resposta certa: <code>"status": "cancelado"</code> (SEFAZ 135). Anotar o protocolo.</p>
+
+    <h3>5. Inutilizar uma numeração</h3>
+    <p>Método <b>POST</b> · URL: <code>https://homologacao.focusnfe.com.br/v2/nfce/inutilizacao</code> · Body (usar um número que <b>não</b> foi emitido, ex.: 10):</p>
+    <div class="msg" data-copia>{
+  "cnpj": "CNPJ_SO_NUMEROS",
+  "serie": "1",
+  "numero_inicial": "10",
+  "numero_final": "10",
+  "justificativa": "Teste de inutilizacao em homologacao"
+}</div>
+    <p>Resposta certa: <code>"status": "autorizado"</code> (SEFAZ 102 · "Inutilização de número homologado"). Anotar o protocolo.</p>
+
+    <h3>6. Conferir se está tudo feito</h3>
+    <p>Método <b>GET</b> · URL <code>https://homologacao.focusnfe.com.br/v2/nfce/TESTE001</code> (com o token). <code>"cancelado"</code> = emissão e cancelamento feitos. <code>"autorizado"</code> = falta cancelar.</p>
+
+    <h3>Erros comuns no Postman</h3>
+    <ul>
+      <li><b>404 "Endpoint não encontrado"</b>: abriu pelo navegador ou o método/URL está errado. Usar o Postman com o método certo.</li>
+      <li><b>401 "HTTP Basic: Access denied"</b>: aba sem token. Preencher Authorization › Basic Auth.</li>
+      <li><b>403 "CNPJ do emitente não autorizado"</b>: o token é de <b>outra empresa</b> ou o CNPJ do Body está errado. Pegar o token da empresa certa na Focus e conferir o CNPJ (só números).</li>
+      <li><b>415 "Recebida requisição vazia"</b>: Body vazio. Colar o JSON em Body › raw › JSON.</li>
+      <li><b>577 "A data do evento não pode ser menor que a data de emissão"</b> (no cancelamento): a data_emissao ficou no futuro. Emitir outra nota (ref <code>TESTE002</code>) com a hora alguns minutos no passado e fuso <code>-04:00</code>, e cancelar essa.</li>
+      <li>Não clicar em <b>Fix</b> / <b>Accept</b> do assistente de IA do Postman: ele inventa CNPJ e data.</li>
+    </ul>
+
+    <h3>7. Avisar a Focus</h3>
+    <p>Responder o chamado/e-mail da Focus (suporte@focusnfe.com.br) com os protocolos:</p>
+    <div class="msg" data-copia>Olá, boa noite!
+
+Conforme orientado, realizamos os processos em homologação para o CNPJ [CNPJ] ([RAZÃO SOCIAL]):
+
+- Emissão: NFC-e ref [REF], nº [NÚMERO], série 1 – autorizada (protocolo [PROTOCOLO])
+- Cancelamento: ref [REF] – cancelada (protocolo [PROTOCOLO])
+- Inutilização: nº [NÚMERO], série 1 – homologada (protocolo [PROTOCOLO])
+
+Em produção ainda retorna a rejeição 781. Estamos orientando o cliente a confirmar com a contabilidade o credenciamento de NFC-e na SEFAZ-MS e o CSC de produção.
+
+Há mais alguma ação necessária do lado de vocês para liberar a emissão em produção?
+
+Obrigado!</div>
+
+    <h3>8. Avisar o lojista (para repassar ao contador)</h3>
+    <div class="msg" data-copia>Olá! Concluímos os testes de nota fiscal exigidos pela SEFAZ do MS. Para liberar a emissão em produção, preciso que seu contador confira na SEFAZ-MS:
+
+1. Se a empresa (CNPJ [CNPJ]) está credenciada para emitir NFC-e em produção.
+2. Se não há nenhuma pendência no cadastro da empresa na SEFAZ.
+3. Se o CSC de produção está ativo (o código que gera o QR Code da nota).
+
+Assim que ele confirmar, me avise que testamos a emissão novamente. 😊</div>
+
+    <h3>9. Teste final</h3>
+    <p>Depois da confirmação da Focus e da contabilidade, pedir ao cliente para emitir <b>uma</b> NFC-e de um pedido. Se ainda aparecer o 781, mandar para a Focus a <b>data e hora</b> da tentativa.</p>
+    <div class="aviso">A liberação <b>não é imediata</b>: depois dos testes, a emissão pelo sistema continua dando 781 até a Focus/SEFAZ concluírem. Não ficar tentando emitir várias vezes.</div>
   </section>
 
   <!-- FIREFOX -->
