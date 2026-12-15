@@ -55,6 +55,7 @@ form.envio button:disabled{opacity:.55;cursor:default}
 .senha input{font:16px var(--f-body);border:1.5px solid var(--line);border-radius:10px;padding:10px;width:100%;margin:8px 0}
 .senha button{font:700 1rem var(--f-body);background:var(--green);color:#fff;border:0;border-radius:10px;padding:10px 18px;cursor:pointer}
 @media (max-width:560px){.m{max-width:95%}header .voltar{margin-left:0}}
+blockquote.msgc{position:relative;margin:8px 0;padding:10px 12px 34px;border-left:4px solid #16a34a;background:rgba(22,163,74,.08);border-radius:8px}blockquote.msgc .cpm{position:absolute;right:8px;bottom:6px;font:inherit;font-size:.78rem;font-weight:600;border:0;border-radius:6px;padding:3px 8px;background:#16a34a;color:#fff;cursor:pointer}
 </style>
 <link rel="stylesheet" href="glass.css">
 </head>
@@ -104,22 +105,25 @@ form.envio button:disabled{opacity:.55;cursor:default}
 
   function esc(s){return s.replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});}
   function md(t){
-    var linhas=esc(t).split('\n'), out=[], lista=null;
+    var linhas=esc(t).split('\n'), out=[], lista=null, q=null;
     function fecha(){if(lista){out.push('</'+lista+'>');lista=null;}}
+    function fq(){if(q){out.push('<blockquote class="msgc">'+q.join('<br>')+'</blockquote>');q=null;}}
     linhas.forEach(function(l){
+      var bq=l.match(/^\s*&gt;\s?(.*)/); if(bq){fecha();(q=q||[]).push(bq[1]);return;} fq();
       var ul=l.match(/^\s*[-*•]\s+(.*)/), ol=l.match(/^\s*\d+[.)]\s+(.*)/);
       if(ul||ol){var tipo=ul?'ul':'ol';if(lista!==tipo){fecha();out.push('<'+tipo+'>');lista=tipo;}out.push('<li>'+(ul||ol)[1]+'</li>');}
       else if(!l.trim()){fecha();}
       else{fecha();out.push('<p>'+l.replace(/^#{1,4}\s*/,'')+'</p>');}
     });
-    fecha();
+    fecha(); fq();
     return out.join('').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
   }
+  function botoesMsg(d){d.querySelectorAll('blockquote.msgc').forEach(function(bq){var b=document.createElement('button');b.type='button';b.className='cpm';b.textContent='Copiar mensagem';b.onclick=function(){var t=bq.cloneNode(true);var x=t.querySelector('.cpm');if(x)x.remove();t.querySelectorAll('br').forEach(function(br){br.replaceWith('\n');});navigator.clipboard.writeText(t.textContent.trim()).then(function(){b.textContent='Copiada!';setTimeout(function(){b.textContent='Copiar mensagem'},1500)})};bq.appendChild(b);});}
   function add(tipo,texto){
     var v=$('vazio'); if(v) v.remove();
     var d=document.createElement('div'); d.className='m '+tipo;
     if(tipo==='bot'){
-      d.innerHTML=md(texto);
+      d.innerHTML=md(texto); botoesMsg(d);
       var b=document.createElement('button'); b.className='copiar'; b.type='button'; b.textContent='Copiar resposta';
       b.onclick=function(){navigator.clipboard.writeText(texto).then(function(){b.textContent='Copiado!';setTimeout(function(){b.textContent='Copiar resposta'},1500)})};
       d.appendChild(b);

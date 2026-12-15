@@ -11,6 +11,7 @@ html{scrollbar-gutter:stable}
 #wm-login{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#007a2e;font:800 14.5px/1 "Figtree","Segoe UI",system-ui,sans-serif;text-decoration:none;border-radius:999px;padding:5px 15px 5px 6px;box-shadow:0 3px 0 #007a2e;align-self:center}
 #wm-login .ic{width:26px;height:26px;border-radius:50%;background:#e6f6ec;display:grid;place-items:center;font-size:14px}
 #wm-login:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
+blockquote.msgc{position:relative;margin:8px 0;padding:10px 12px 34px;border-left:4px solid #16a34a;background:rgba(22,163,74,.08);border-radius:8px}blockquote.msgc .cpm{position:absolute;right:8px;bottom:6px;font:inherit;font-size:.78rem;font-weight:600;border:0;border-radius:6px;padding:3px 8px;background:#16a34a;color:#fff;cursor:pointer}
 </style>
 <title>Suporte WhatsMenu</title>
 <script src="gate.js"></script>
@@ -834,13 +835,14 @@ document.querySelectorAll('.copy').forEach(function(btn){
   var SUG=['Como cadastrar um operador de caixa?','O relatório de entregadores está zerado, por quê?','O que significa CMV muito alto?','Como configurar a taxa de entrega por bairro?'];
   function inicio(){ms.innerHTML='<div class="ini"><b>Olá! Qual é a sua dúvida?</b><br>Pergunte sobre o painel, PDV, relatórios ou integrações.<div class="sg"></div></div>';var sg=ms.querySelector('.sg');SUG.forEach(function(t){var b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=function(){envia(t)};sg.appendChild(b);});}
   function esc(s){return s.replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]});}
-  function md(t){var L=esc(t).split('\n'),o=[],l=null;function f(){if(l){o.push('</'+l+'>');l=null;}}
-    L.forEach(function(x){var u=x.match(/^\s*[-*•]\s+(.*)/),n=x.match(/^\s*\d+[.)]\s+(.*)/);
+  function md(t){var L=esc(t).split('\n'),o=[],l=null,q=null;function f(){if(l){o.push('</'+l+'>');l=null;}}function fq(){if(q){o.push('<blockquote class="msgc">'+q.join('<br>')+'</blockquote>');q=null;}}
+    L.forEach(function(x){var b=x.match(/^\s*&gt;\s?(.*)/);if(b){f();(q=q||[]).push(b[1]);return;}fq();var u=x.match(/^\s*[-*•]\s+(.*)/),n=x.match(/^\s*\d+[.)]\s+(.*)/);
       if(u||n){var tp=u?'ul':'ol';if(l!==tp){f();o.push('<'+tp+'>');l=tp;}o.push('<li>'+(u||n)[1]+'</li>');}
       else if(!x.trim())f(); else{f();o.push('<p>'+x.replace(/^#{1,4}\s*/,'')+'</p>');}});
-    f();return o.join('').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');}
+    f();fq();return o.join('').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');}
+  function botoesMsg(d){d.querySelectorAll('blockquote.msgc').forEach(function(bq){var b=document.createElement('button');b.type='button';b.className='cpm';b.textContent='Copiar mensagem';b.onclick=function(){var t=bq.cloneNode(true);var x=t.querySelector('.cpm');if(x)x.remove();t.querySelectorAll('br').forEach(function(br){br.replaceWith('\n');});navigator.clipboard.writeText(t.textContent.trim()).then(function(){b.textContent='Copiada!';setTimeout(function(){b.textContent='Copiar mensagem'},1500)})};bq.appendChild(b);});}
   function add(tp,tx,rid){var i=ms.querySelector('.ini');if(i)i.remove();var d=document.createElement('div');d.className='m '+tp;
-    if(tp==='b'){d.innerHTML=md(tx);var rod=document.createElement('div');rod.className='rod';var c=document.createElement('button');c.className='cp';c.type='button';c.textContent='Copiar';c.onclick=function(){navigator.clipboard.writeText(tx).then(function(){c.textContent='Copiado!';setTimeout(function(){c.textContent='Copiar'},1500)})};rod.appendChild(c);if(rid)avalia(rod,rid);d.appendChild(rod);}
+    if(tp==='b'){d.innerHTML=md(tx);botoesMsg(d);var rod=document.createElement('div');rod.className='rod';var c=document.createElement('button');c.className='cp';c.type='button';c.textContent='Copiar';c.onclick=function(){navigator.clipboard.writeText(tx).then(function(){c.textContent='Copiado!';setTimeout(function(){c.textContent='Copiar'},1500)})};rod.appendChild(c);if(rid)avalia(rod,rid);d.appendChild(rod);}
     else d.textContent=tx;ms.appendChild(d);ms.scrollTop=ms.scrollHeight;return d;}
   // 👍/👎 em cada resposta: vai para a página "Ensinar a IA"
   function avalia(rod,rid){
