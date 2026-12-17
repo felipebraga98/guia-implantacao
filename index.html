@@ -1051,8 +1051,8 @@ document.querySelectorAll('.copy').forEach(function(btn){
 <script src="glass.js" defer></script>
 <script src="transferencias.js" defer></script>
 <script>(function(){var a=document.getElementById('tut-nav');if(!a)return;try{if(localStorage.getItem('wm-tut-visto2'))a.classList.remove('pisca');}catch(e){}a.addEventListener('click',function(){try{localStorage.setItem('wm-tut-visto2','1');}catch(e){}a.classList.remove('pisca');});})();</script>
-<!-- ===== AVISO PARA A EQUIPE (aparece ao abrir o guia, uma vez por pessoa) =====
-     Para um aviso novo: troque o "id" (ex.: 2026-12-20) e o texto. Cada id aparece uma vez para cada pessoa. -->
+<!-- ===== AVISO PARA A EQUIPE (aparece sempre que o guia é aberto ou recarregado) =====
+     Para trocar o aviso, mude o título e o texto abaixo. Para tirar, apague este bloco até o </script> dele. -->
 <style>
 #av-eq{position:fixed;inset:0;z-index:2147481000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,30,18,.55);font:15px/1.55 var(--f-body,"Figtree","Segoe UI",system-ui,sans-serif);color:#14251b}
 #av-eq[hidden]{display:none}
@@ -1085,14 +1085,10 @@ document.querySelectorAll('.copy').forEach(function(btn){
 </div>
 <script>
 (function(){
-  var ID='2026-12-17-cards'; // troque para publicar um aviso novo
+  // aparece toda vez que o guia é aberto ou recarregado; "Entendi" só fecha nesta visita
   var el=document.getElementById('av-eq'); if(!el)return;
-  function visto(){try{return localStorage.getItem('aviso-equipe-visto')===ID;}catch(e){return false;}}
-  function marca(){try{localStorage.setItem('aviso-equipe-visto',ID);}catch(e){}}
-  function fecha(){marca();el.hidden=true;}
-  if(visto())return;
+  function fecha(){el.hidden=true;}
   document.getElementById('av-eq-ok').addEventListener('click',fecha);
-  document.getElementById('av-eq-ver').addEventListener('click',marca);
   el.addEventListener('click',function(e){if(e.target===el)fecha();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!el.hidden)fecha();});
   // só mostra depois do login do guia
