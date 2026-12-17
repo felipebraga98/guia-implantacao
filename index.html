@@ -1051,5 +1051,57 @@ document.querySelectorAll('.copy').forEach(function(btn){
 <script src="glass.js" defer></script>
 <script src="transferencias.js" defer></script>
 <script>(function(){var a=document.getElementById('tut-nav');if(!a)return;try{if(localStorage.getItem('wm-tut-visto2'))a.classList.remove('pisca');}catch(e){}a.addEventListener('click',function(){try{localStorage.setItem('wm-tut-visto2','1');}catch(e){}a.classList.remove('pisca');});})();</script>
+<!-- ===== AVISO PARA A EQUIPE (aparece ao abrir o guia, uma vez por pessoa) =====
+     Para um aviso novo: troque o "id" (ex.: 2026-12-20) e o texto. Cada id aparece uma vez para cada pessoa. -->
+<style>
+#av-eq{position:fixed;inset:0;z-index:2147481000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,30,18,.55);font:15px/1.55 var(--f-body,"Figtree","Segoe UI",system-ui,sans-serif);color:#14251b}
+#av-eq[hidden]{display:none}
+#av-eq .bx{width:100%;max-width:460px;background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(0,40,15,.4);overflow:hidden}
+#av-eq .tp{background:#ffd23f;padding:16px 22px;display:flex;align-items:center;gap:12px}
+#av-eq .tp .ic{width:42px;height:42px;border-radius:50%;background:#14251b;color:#ffd23f;display:grid;place-items:center;font-size:1.3rem;flex-shrink:0}
+#av-eq .tp small{display:block;font:800 .72rem/1 var(--f-body,system-ui);letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+#av-eq h2{margin:3px 0 0;font:800 1.25rem/1.2 var(--f-display,"Bricolage Grotesque",system-ui)}
+#av-eq .ct{padding:18px 22px 6px}
+#av-eq .ct p{margin:0 0 10px}
+#av-eq .bt{display:flex;gap:10px;justify-content:flex-end;padding:12px 22px 20px;flex-wrap:wrap}
+#av-eq .bt a,#av-eq .bt button{font:700 .95rem var(--f-body,system-ui);border-radius:10px;padding:11px 18px;cursor:pointer;text-decoration:none;min-height:44px;box-sizing:border-box}
+#av-eq .bt .sec{background:#fff;color:#007a2e;border:1.5px solid #cfe3d6}
+#av-eq .bt .pri{background:#00a63e;color:#fff;border:0;box-shadow:0 3px 0 #007a2e}
+#av-eq .bt a:focus-visible,#av-eq .bt button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+</style>
+<div id="av-eq" role="dialog" aria-modal="true" aria-labelledby="av-eq-t" hidden>
+  <div class="bx">
+    <div class="tp"><span class="ic" aria-hidden="true">📣</span><div><small>Aviso para a equipe</small><h2 id="av-eq-t">Correções nos cards: confiram</h2></div></div>
+    <div class="ct">
+      <p>Pessoal, tivemos <b>correções em alguns cards</b>.</p>
+      <p>Confiram na aba <b>Cards</b> o que já foi corrigido e, antes de responder o cliente, verifiquem se o problema dele foi resolvido.</p>
+      <p>Se continuar acontecendo, avisem para reabrirmos o card.</p>
+    </div>
+    <div class="bt">
+      <button type="button" class="sec" id="av-eq-ok">Entendi</button>
+      <a class="pri" id="av-eq-ver" href="novidades.html#cards">Ver os cards</a>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var ID='2026-12-17-cards'; // troque para publicar um aviso novo
+  var el=document.getElementById('av-eq'); if(!el)return;
+  function visto(){try{return localStorage.getItem('aviso-equipe-visto')===ID;}catch(e){return false;}}
+  function marca(){try{localStorage.setItem('aviso-equipe-visto',ID);}catch(e){}}
+  function fecha(){marca();el.hidden=true;}
+  if(visto())return;
+  document.getElementById('av-eq-ok').addEventListener('click',fecha);
+  document.getElementById('av-eq-ver').addEventListener('click',marca);
+  el.addEventListener('click',function(e){if(e.target===el)fecha();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!el.hidden)fecha();});
+  // só mostra depois do login do guia
+  var t=setInterval(function(){
+    if(document.documentElement.classList.contains('g-trava'))return;
+    clearInterval(t); el.hidden=false; setTimeout(function(){document.getElementById('av-eq-ok').focus();},50);
+  },400);
+})();
+</script>
+
 </body>
 </html>
