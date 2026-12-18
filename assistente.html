@@ -116,7 +116,7 @@ blockquote.msgc{position:relative;margin:8px 0;padding:10px 12px 34px;border-lef
       else{fecha();out.push('<p>'+l.replace(/^#{1,4}\s*/,'')+'</p>');}
     });
     fecha(); fq();
-    return out.join('').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
+    return out.join('').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/(?<!["=>])(https?:\/\/[^\s<]+?)(?=[.,;:!?)]*(?:\s|<|$))/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/(<a\b[^>]*>[\s\S]*?<\/a>|<[^>]+>)|(\bbeta\b)|(produ[cç][aã]o\b)/gi,function(m,tag,b,p){if(tag)return tag;if(b)return '<b class="amb-beta" style="color:#6d28d9">'+m+'</b>';return '<b class="amb-prod" style="color:#15803d">'+m+'</b>';});
   }
   function botoesMsg(d){d.querySelectorAll('blockquote.msgc').forEach(function(bq){var b=document.createElement('button');b.type='button';b.className='cpm';b.textContent='Copiar mensagem';b.onclick=function(){var t=bq.cloneNode(true);var x=t.querySelector('.cpm');if(x)x.remove();t.querySelectorAll('br').forEach(function(br){br.replaceWith('\n');});navigator.clipboard.writeText(t.textContent.trim()).then(function(){b.textContent='Copiada!';setTimeout(function(){b.textContent='Copiar mensagem'},1500)})};bq.appendChild(b);});}
   function add(tipo,texto){
