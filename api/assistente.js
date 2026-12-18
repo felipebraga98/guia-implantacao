@@ -11,6 +11,7 @@ const BASE_FISCAL = require('./_base-fiscal.js');
 const BASE_COMP = require('./_base-complementar.js');
 const crypto = require('crypto');
 const { cfg, redis, equipeLogada, limpa } = require('./_equipe.js');
+const { ASSUNTOS, assuntosDe, semAcento } = require('./_assuntos-cards.js');
 const temBanco = () => { const c = cfg(); return !!(c.url && c.token); };
 async function r(cmd) { try { return await redis(cmd); } catch (e) { return null; } }
 const hoje = (d = 0) => new Date(Date.now() - d * 86400e3 - 3 * 3600e3).toISOString().slice(0, 10);
@@ -111,6 +112,46 @@ function precisaFiscal(textos, temMidiaSemTexto) {
   return textos.some((t) => RX_FISCAL.test(String(t || '')));
 }
 const BLOCO_FISCAL = '\n\n===== BASE FISCAL (NFC-e, rejeições da SEFAZ, Grove NFe) =====\n' + BASE_FISCAL;
+
+// ===== Cards do guia (aba Cards): entram só quando a pergunta fala de card/chamado/bug =====
+const RX_CARDS = /\bcards?\b|chamado|\bbugs?\b|github|ticket|corrigid|corre[cç][aã]o|#\s?\d{3,5}\b|j[aá] (foi )?(resolvid|arrumad|consertad)|tem (algum )?(problema|erro) (aberto|registrado)/i;
+const PALAVRAS_FRACAS = new Set(['card','cards','tem','algum','alguma','sobre','do','da','de','dos','das','no','na','nos','nas','o','a','os','as','um','uma','que','qual','quais','esta','está','ja','já','foi','pdv','novo','para','pra','com','sem','e','ou','se','existe','aberto','chamado','chamados','bug','bugs','github','isso','esse','essa','me','mostra','lista','ver','verificar','quero','saber','corrigido','corrigida','correcao','correção','ticket']);
+async function blocoCards(textos) {
+  const t = textos.filter(Boolean).join(' ');
+  if (!RX_CARDS.test(t) || !temBanco()) return '';
+  const lista = [], vistos = new Set();
+  for (const [chave, sug] of [['gh:sug', 1], ['gh:cards', 0]]) {
+    const h = (await r(['HGETALL', chave])) || [];
+    for (let i = 0; i < h.length; i += 2) {
+      try { const c = JSON.parse(h[i + 1]); if (vistos.has(c.id)) continue; vistos.add(c.id); if (sug) c.s = 'Sugestão'; lista.push(c); } catch (e) {}
+    }
+  }
+  if (!lista.length) return '\n\n===== CARDS DO GUIA =====\nA lista de cards do guia está vazia no momento (ninguém importou ainda). Se perguntarem sobre cards, diga isso e oriente a olhar a aba Cards do guia mais tarde ou falar com o líder do suporte.';
+  const txt = (c) => [c.t, (c.l || []).join(' ')].join(' ');
+  const pergunta = textos[0] || t;
+  const nums = (pergunta.match(/#?\s?(\d{3,5})\b/g) || []).map((x) => x.replace(/\D/g, ''));
+  const assuntos = assuntosDe(pergunta);
+  const palavras = semAcento(pergunta).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !PALAVRAS_FRACAS.has(w));
+  let achados = lista.filter((c) => {
+    if (nums.includes(String(c.n))) return true;
+    const x = txt(c);
+    if (assuntos.length && ASSUNTOS.some((a) => assuntos.includes(a.nome) && a.rx.test(x))) return true;
+    const sx = semAcento(x);
+    return palavras.some((w) => sx.includes(w));
+  });
+  const filtrou = achados.length > 0;
+  if (!filtrou) achados = lista;
+  achados.sort((a, b) => String(b.m || b.c || '').localeCompare(String(a.m || a.c || '')) || (b.n - a.n));
+  const max = filtrou ? 60 : 250;
+  const linhas = achados.slice(0, max).map((c) => '#' + (c.n || '?') + ' | ' + c.t + ' | coluna: ' + (c.s || '-') + ((c.l || []).length ? ' | etiquetas: ' + c.l.join(', ') : '') + (c.u ? ' | ' + c.u : ''));
+  return '\n\n===== CARDS DO GUIA (aba Cards, cards do GitHub) =====\n' +
+    'Use esta lista quando o atendente perguntar se existe card/chamado/bug sobre um assunto (ex.: "tem card sobre o fiado?") ou pela situação de um card.\n' +
+    'Como responder: diga quantos cards encontrou e liste cada um em uma linha: número (#), título resumido e a coluna em que está. Agrupe por assunto se forem muitos. Explique a coluna em palavras simples: Pendências/Ticket/A fazer = ainda não começou; Observação = em análise; Em andamento = sendo corrigido; Homologação/Beta = em teste; Produção/Concluído = já corrigido e liberado; Sugestão = ideia de melhoria registrada.\n' +
+    'Se o card estiver em Produção/Concluído, oriente o atendente a pedir para o cliente testar de novo. Se não houver card sobre o assunto, diga claramente que não encontrou card na aba Cards e sugira abrir um pelo botão "➕ Abrir card" da aba Cards. Nunca invente número ou coluna de card.\n' +
+    'No fim, lembre que dá para conferir e filtrar por assunto na aba 🗒️ Cards do guia.\n' +
+    (filtrou ? 'Cards ligados à pergunta (' + achados.length + ' encontrados de ' + lista.length + ' no total' + (achados.length > max ? ', mostrando os ' + max + ' mais recentes' : '') + '):\n' : 'Nenhum card bateu direto com as palavras da pergunta; segue a lista geral (' + lista.length + ' cards' + (lista.length > max ? ', mostrando os ' + max + ' mais recentes' : '') + '):\n') +
+    linhas.join('\n');
+}
 
 async function chamaGemini(modelo, contents, extra) {
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelo) + ':generateContent', {
@@ -258,7 +299,8 @@ module.exports = async function handler(req, res) {
   try {
     const modelo = process.env.GEMINI_MODEL || MODELO_PADRAO;
     const fiscal = precisaFiscal([pergunta, body.dica].concat(hist.slice(-4).map((m) => m && m.texto)), !!img || (!!audio && !String(body.dica || '').trim()));
-    const extra = (fiscal ? BLOCO_FISCAL : '') + await ensinado();
+    const cards = await blocoCards([pergunta, body.dica].concat(hist.slice(-2).map((m) => m && m.texto))).catch(() => '');
+    const extra = (fiscal ? BLOCO_FISCAL : '') + cards + await ensinado();
     let { status, j } = await chamaGemini(modelo, contents, extra);
     if (status === 404 && !process.env.GEMINI_MODEL) ({ status, j } = await chamaGemini(MODELO_RESERVA, contents, extra));
     if (status === 429) return res.status(429).json({ erro: 'O limite gratuito do Gemini foi atingido. Espere um minuto e tente de novo.' });
