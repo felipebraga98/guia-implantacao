@@ -83,6 +83,9 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
 .abas{display:flex;gap:6px;background:rgba(255,255,255,.15);border-radius:12px;padding:4px;align-self:flex-start}
 .abas button{border:0;background:transparent;color:#fff;font:700 .95rem var(--f-body);border-radius:9px;padding:8px 18px;cursor:pointer}
 .abas button[aria-selected="true"]{background:#fff;color:var(--green-deep)}
+.cb-lbl{margin:12px 0 0;font:800 .74rem var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#4f6357)}
+.cb-ass button[aria-pressed="true"]{background:#14251b!important;border-color:#14251b!important;color:#fff!important}
+.cb-ass button .cb-n{opacity:.7;font-weight:600}
 .cb-barra{display:grid;grid-template-columns:1fr 220px;gap:10px}
 @media (max-width:640px){.cb-barra{grid-template-columns:1fr}}
 .cg0{--c:#dc2626;--cs:#fee2e2}.cg1{--c:#64748b;--cs:#f1f5f9}.cg2{--c:#0d9488;--cs:#ccfbf1}.cg3{--c:#ca8a04;--cs:#fef9c3}.cg4{--c:#ea580c;--cs:#ffedd5}
@@ -209,6 +212,8 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
         <label>Coluna<select id="cb-col"><option value="">Todas as colunas</option></select></label>
       </div>
       <div class="cb-cols" id="cb-cols"></div>
+      <p class="cb-lbl">Assunto</p>
+      <div class="cb-cols cb-ass" id="cb-ass" role="group" aria-label="Filtrar cards por assunto"></div>
       <p class="hint" id="cb-info" style="margin-top:10px"></p>
     </section>
     <section class="card" id="cb-res"></section>
@@ -362,6 +367,35 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
   // ---- aba Cards ----
   var cbInfoSug=null,cbLogado=false,cbNomes=[],cbDados=null,cbInfo=null,cbBuscaTexto=false,cbTextoRes=null,cbTextoQ='',cbCol='';
   try{cbCol=localStorage.getItem('cb-col')||'';}catch(e){}
+  // assuntos (mesma lista de api/_assuntos-cards.js, usada também pela IA do guia)
+  var ASSUNTOS=[
+    {nome:'Garçom',ic:'🧑‍🍳',rx:/gar[cç]o|garcon|app do gar/i},
+    {nome:'Mesas e comandas',ic:'🍽️',rx:/\bmesas?\b|comanda|pr[eé][ -]?conta|sal[aã]o/i},
+    {nome:'Caixa',ic:'💵',rx:/\bcaixas?\b|sangria|suprimento|operador/i},
+    {nome:'Fiado',ic:'📒',rx:/fiad/i},
+    {nome:'Cardápio',ic:'📋',rx:/card[aá]pio|produto|complement|categoria|sabor|pizza|borda|adiciona(is|l)|granel/i},
+    {nome:'Pagamento',ic:'💳',rx:/pagamento|\bpix\b|cart[aã]o|d[eé]bito|bandeira|asaas|stripe|troco|picpay/i},
+    {nome:'Impressão',ic:'🖨️',rx:/impress|imprim/i},
+    {nome:'NFC-e / Fiscal',ic:'🧾',rx:/nfc|nf-?e\b|nota fiscal|fiscal|sefaz|grove|\bxml\b/i},
+    {nome:'Delivery e frete',ic:'🛵',rx:/delivery|entrega|frete|motoboy|entregador|bairro|\bcep\b/i},
+    {nome:'Cupom e cashback',ic:'🎟️',rx:/cupo|cashback|desconto|promo|happy ?hour/i},
+    {nome:'Integrações',ic:'🔗',rx:/ifood|keeta|99 ?food|integra/i},
+    {nome:'Relatórios',ic:'📊',rx:/relat[oó]rio|indicador|analytics|\bcmv\b|mais vendidos/i},
+    {nome:'Estoque',ic:'📦',rx:/estoque|esgotad/i},
+    {nome:'Encomendas',ic:'📅',rx:/encomenda|agendamento|agendad/i},
+    {nome:'Desktop e acesso',ic:'🖥️',rx:/desktop|tela branca|\blogin\b|senha|acesso|cache/i}
+  ];
+  var cbAss='';try{cbAss=localStorage.getItem('cb-ass')||'';}catch(e){}
+  function cbTxt(c){return [c.t,(c.l||[]).join(' ')].join(' ');}
+  function cbTemAss(c,nome){var a=ASSUNTOS.find(function(x){return x.nome===nome;});return !!(a&&a.rx.test(cbTxt(c)));}
+  function cbAssRender(){
+    var base=cbDados.filter(function(c){return !cbCol||c.s===cbCol;});
+    if(cbAss&&!ASSUNTOS.some(function(a){return a.nome===cbAss;}))cbAss='';
+    $('cb-ass').innerHTML=['<button type="button" data-ass="" aria-pressed="'+(!cbAss)+'">Todos os assuntos</button>'].concat(ASSUNTOS.map(function(a){var n=base.filter(function(c){return a.rx.test(cbTxt(c));}).length;
+      return '<button type="button" data-ass="'+esc(a.nome)+'" aria-pressed="'+(cbAss===a.nome)+'">'+a.ic+' '+esc(a.nome)+' <span class="cb-n">· '+n+'</span></button>';})).join('');
+  }
+  function cbAssSet(v){cbAss=v;try{localStorage.setItem('cb-ass',v);}catch(x){}cbRender();}
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#cb-ass [data-ass]');if(b)cbAssSet(b.dataset.ass);});
   // colunas do quadro, na ordem do GitHub (aparecem todas, mesmo as vazias)
   var GRUPOS=[
     {nome:'Pendências',al:['pendencias','pendencia','pendente','pendentes','pending issues','pending','aguardando informacao','aguardando informacoes']},
@@ -416,9 +450,9 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
   }
 
   function cbRender(){
-    if(!cbDados)return;var q=$('cb-q').value.trim(),qs=semAc(q),num=(q.match(/^#?\s*(\d{1,6})$/)||[])[1];
+    if(!cbDados)return;cbAssRender();var q=$('cb-q').value.trim(),qs=semAc(q),num=(q.match(/^#?\s*(\d{1,6})$/)||[])[1];
     var lista=cbDados.filter(function(c){
-      if(cbCol&&c.s!==cbCol)return false;if(!q)return true;
+      if(cbCol&&c.s!==cbCol)return false;if(cbAss&&!cbTemAss(c,cbAss))return false;if(!q)return true;
       if(num&&String(c.n)===num)return true;
       return semAc([c.t,c.a,(c.p||[]).join(' '),(c.l||[]).join(' '),c.n?'#'+c.n:''].join(' ')).indexOf(qs)>=0;
     }).sort(function(a,b){return String(b.m||b.c||'').localeCompare(String(a.m||a.c||''))||(b.n-a.n);});
@@ -435,12 +469,12 @@ textarea{resize:vertical;min-height:110px;line-height:1.5}
       // "Todas": separado por coluna, na ordem do quadro
       var porCol={};lista.forEach(function(c){(porCol[c.s||'Sem coluna']=porCol[c.s||'Sem coluna']||[]).push(c);});
       var ordem=cbNomes.filter(function(n){return porCol[n];}).concat(Object.keys(porCol).filter(function(n){return cbNomes.indexOf(n)<0;}));
-      corpo='<p class="hint" style="margin:0 0 6px"><b>'+lista.length+'</b> card(s)'+(q?' para "'+esc(q)+'"':'')+', separados por coluna</p>'+
+      corpo='<p class="hint" style="margin:0 0 6px"><b>'+lista.length+'</b> card(s)'+(cbAss?' sobre <b>'+esc(cbAss)+'</b>':'')+(q?' para "'+esc(q)+'"':'')+', separados por coluna</p>'+
         ordem.map(function(n){var it=porCol[n];return '<section class="cb-grupo '+stCls(n)+'"><h3 class="cb-gtit"><span class="cb-dot"></span>'+esc(n)+' <small>'+it.length+' card(s)</small></h3><div class="cb-grade">'+it.slice(0,100).map(cardHtml).join('')+'</div>'+(it.length>100?'<p class="hint">Mostrando 100 de '+it.length+'. Clique na coluna acima para ver todos.</p>':'')+'</section>';}).join('');
     } else if(lista.length){
-      corpo='<p class="hint" style="margin:0 0 6px"><b>'+lista.length+'</b> card(s)'+(cbCol?' em <b>'+esc(cbCol)+'</b>':'')+(q?' para "'+esc(q)+'"':'')+'</p><div class="cb-grade">'+lista.slice(0,300).map(cardHtml).join('')+'</div>'+(lista.length>300?'<p class="hint">Mostrando os 300 mais recentes. Refine a pesquisa.</p>':'');
+      corpo='<p class="hint" style="margin:0 0 6px"><b>'+lista.length+'</b> card(s)'+(cbCol?' em <b>'+esc(cbCol)+'</b>':'')+(cbAss?' sobre <b>'+esc(cbAss)+'</b>':'')+(q?' para "'+esc(q)+'"':'')+'</p><div class="cb-grade">'+lista.slice(0,300).map(cardHtml).join('')+'</div>'+(lista.length>300?'<p class="hint">Mostrando os 300 mais recentes. Refine a pesquisa.</p>':'');
     }
-    $('cb-res').innerHTML=extra+(lista.length?corpo:(extra?'':'<p class="vazio">'+(cbDados.length?(cbCol?'Nenhum card em <b>'+esc(cbCol)+'</b>'+(q?' para essa pesquisa':'')+'.':'Nenhum card encontrado.'):(eu&&eu.admin?'Nenhum card carregado ainda. Use <b>📥 Importar do GitHub</b> na aba Novidades (ou ative a ligação automática).':'Nenhum card carregado ainda. Peça a um administrador para atualizar a lista de cards.'))+'</p>'));
+    $('cb-res').innerHTML=extra+(lista.length?corpo:(extra?'':'<p class="vazio">'+(cbDados.length?(cbCol||cbAss?'Nenhum card'+(cbCol?' em <b>'+esc(cbCol)+'</b>':'')+(cbAss?' sobre <b>'+esc(cbAss)+'</b>':'')+(q?' para essa pesquisa':'')+'.':'Nenhum card encontrado.'):(eu&&eu.admin?'Nenhum card carregado ainda. Use <b>📥 Importar do GitHub</b> na aba Novidades (ou ative a ligação automática).':'Nenhum card carregado ainda. Peça a um administrador para atualizar a lista de cards.'))+'</p>'));
   }
   var cbT=null;
   function cbTexto(q){clearTimeout(cbT);cbT=setTimeout(async function(){
