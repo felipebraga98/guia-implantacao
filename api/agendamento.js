@@ -844,6 +844,8 @@ module.exports = async function handler(req, res) {
           await redis(['LTRIM', TC_EV, '0', '99']);
         }
       }
+      // follow-up automático quando o atendimento é encerrado (api/_followup-auto.js; desligado sem FOLLOWUP_AUTO)
+      try { await require('./_followup-auto.js').aoReceberEvento(b || {}); } catch (e) {}
       return res.status(200).json({ ok: true });
     }
 
@@ -994,6 +996,18 @@ module.exports = async function handler(req, res) {
     // ===== área da equipe =====
     const eu = await equipeLogada(req);
     if (!eu) return res.status(401).json({ erro: 'Entre com seu login da equipe.' });
+
+    // ===== follow-up automático: histórico e teste manual =====
+    if (acao === 'followup-auto' && req.method === 'GET') {
+      const fa = require('./_followup-auto.js');
+      return res.status(200).json({ modo: fa.modo() || 'desligado', itens: await fa.ultimos(150), admin: !!eu.admin });
+    }
+    if (acao === 'followup-testar' && req.method === 'POST') {
+      if (!eu.admin) return res.status(403).json({ erro: 'Só administradores.' });
+      const id = limpa(lerBody(req).sessao, 80).replace(/^.*\/sessions\//, '').replace(/[?#].*$/, '');
+      if (!id) return res.status(400).json({ erro: 'Cole o link ou o id do atendimento da TousChat.' });
+      return res.status(200).json({ item: await require('./_followup-auto.js').testarSessao(id) });
+    }
 
     if (acao === 'alertas' && req.method === 'GET') {
       const reservas = await todasReservas();
