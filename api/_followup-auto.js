@@ -114,7 +114,32 @@ async function clientePorEmail(email) {
       if (r.status !== 401 && r.status !== 403) break;
     }
   }
-  throw new Error('Busca do cliente no WhatsMenu falhou (' + (tentativas.join(', ') || 'a sessão não tem token') + ').');
+  // o ADM antigo (legacy2) bloqueia chamadas de servidor (Cloudflare): procura no relatório de ativação (two.whatsmenu, que funciona)
+  const doRelatorio = await clienteNoRelatorio(u, email).catch(() => null);
+  if (doRelatorio) return doRelatorio;
+  throw new Error('Busca do cliente no WhatsMenu falhou (' + (tentativas.join(', ') || 'a sessão não tem token') + '). Também não está no relatório de ativação dos últimos 120 dias.');
+}
+async function clienteNoRelatorio(u, email) {
+  const tk = u.v3Token; if (!tk) return null;
+  const fim = new Date(Date.now() - 3 * 3600e3), ini = new Date(fim.getTime() - 120 * 86400e3);
+  const filters = { startDate: ini.toISOString().slice(0, 10), finalDate: fim.toISOString().slice(0, 10) };
+  for (let page = 1; page <= 40; page++) {
+    const r = await fetch('https://two.whatsmenu.com.br/dashboard/reports/implemented-reports/' + page, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/plain, */*', Authorization: 'Bearer ' + tk, 'User-Agent': UA, Origin: WM_SITE, Referer: WM_SITE + '/adm/report/implemented-reports' },
+      body: JSON.stringify({ filters, page }),
+    });
+    if (!r.ok) return null;
+    const j = await r.json(); const us = (j && j.users) || {};
+    const x = (us.data || []).find((c) => String(c.email || '').trim().toLowerCase() === email);
+    if (x) {
+      const perfil = x.profile || (Array.isArray(x.profiles) ? x.profiles[0] : null) || {};
+      const id = x.id || x.userId || x.user_id || perfil.userId;
+      if (!id) throw new Error('Achei no relatório, mas sem o ID do cliente (campos: ' + Object.keys(x).slice(0, 15).join(',') + ').');
+      return { id, slug: perfil.slug || x.slug || '', loja: perfil.name || x.name || '' };
+    }
+    const m = us.meta || {}; if (!m.lastPage || page >= m.lastPage) break;
+  }
+  return null;
 }
 
 // ---------- Grove FollowUp ----------
