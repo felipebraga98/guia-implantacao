@@ -31,5 +31,10 @@
       "destination": "/pdv",
       "permanent": false
     }
-  ]
+  ],
+  "functions": {
+    "api/agendamento.js": {
+      "maxDuration": 60
+    }
+  }
 }

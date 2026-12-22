@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Follow-up automático</title>
+<script src="gate.js"></script>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{--green:#00a63e;--green-deep:#007a2e;--green-soft:#e6f6ec;--ink:#14251b;--muted:#4f6357;--line:#d7e6dc;--warn:#9a5b00;--warn-soft:#fff3dc;--bad:#b3261e;--bad-soft:#fdecec;--blue:#1d4ed8;--blue-soft:#e8efff;--yellow:#ffd23f}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--green);color:var(--ink);font:15px/1.55 "Figtree","Segoe UI",system-ui,sans-serif;padding:28px 16px 56px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{color:#fff}
+.back{color:#fff;text-decoration:none;font-weight:600;font-size:.9rem;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 14px;display:inline-block;margin-bottom:12px}
+h1{font:800 clamp(1.9rem,5vw,2.6rem)/1.05 "Bricolage Grotesque","Segoe UI",sans-serif;margin:.2em 0}
+.sub{margin:0;max-width:70ch;opacity:.95}
+.card{background:#fff;border-radius:14px;padding:20px clamp(16px,3vw,26px);box-shadow:0 2px 0 var(--green-deep)}
+.card h2{margin:0 0 10px;font:800 1.15rem/1.2 "Bricolage Grotesque",sans-serif}
+.modo{display:inline-block;font-weight:800;border-radius:999px;padding:4px 12px;font-size:.85rem}
+.m-desligado{background:#eee;color:#555}.m-teste{background:var(--warn-soft);color:var(--warn)}.m-ligado{background:var(--green-soft);color:var(--green-deep)}
+.linha{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input{font:15px inherit;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;flex:1;min-width:240px}
+.btn{background:var(--green);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:700 .92rem inherit;cursor:pointer}
+.btn.g{background:var(--green-soft);color:var(--green-deep)}
+.filtros button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:600 .85rem inherit;cursor:pointer}
+.filtros button.on{background:var(--green);border-color:var(--green);color:#fff}
+.item{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.item .top{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.85rem;color:var(--muted)}
+.tag{font-weight:800;border-radius:6px;padding:2px 8px;font-size:.78rem}
+.t-criado{background:var(--green-soft);color:var(--green-deep)}.t-teste{background:var(--warn-soft);color:var(--warn)}
+.t-chamado{background:var(--blue-soft);color:var(--blue)}.t-pulado{background:#f1f1f1;color:#555}.t-erro{background:var(--bad-soft);color:var(--bad)}
+.tit{font-weight:700}.desc{white-space:pre-line;color:var(--ink)}
+.muted{color:var(--muted);font-size:.85rem}
+#lista{display:flex;flex-direction:column;gap:10px}
+a{color:var(--green-deep)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="index.html">← Voltar ao Suporte</a>
+    <div style="font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.85">Suporte · WhatsMenu</div>
+    <h1>Follow-up automático</h1>
+    <p class="sub">Quando você encerra um atendimento na TousChat, o guia lê a conversa, procura o cliente pelo e-mail no WhatsMenu e cria o follow-up com título e descrição feitos pela IA. Se o caso virou chamado, não cria e avisa aqui.</p>
+  </header>
+
+  <section class="card">
+    <h2>Situação</h2>
+    <p class="linha">Modo: <span id="modo" class="modo m-desligado">…</span> <span class="muted" id="modo-txt"></span></p>
+  </section>
+
+  <section class="card" id="teste-box" hidden>
+    <h2>Testar com um atendimento</h2>
+    <p class="muted">Cole o link do atendimento da TousChat (ex.: app.tous.chat/chat2/sessions/…). Em modo teste, mostra o follow-up que seria criado, sem criar.</p>
+    <form class="linha" id="f-teste"><input id="sessao" placeholder="https://app.tous.chat/chat2/sessions/…" required><button class="btn">Testar</button></form>
+    <p class="muted" id="teste-msg"></p>
+  </section>
+
+  <section class="card">
+    <div class="linha" style="justify-content:space-between"><h2 style="margin:0">Histórico</h2><button class="btn g" id="atualizar">Atualizar</button></div>
+    <div class="filtros linha" style="margin:10px 0">
+      <button data-f="" class="on">Todos</button><button data-f="criado">Criados</button><button data-f="teste">Teste</button><button data-f="chamado">Chamados</button><button data-f="pulado">Pulados</button><button data-f="erro">Erros</button>
+    </div>
+    <div id="lista"><p class="muted">Carregando…</p></div>
+  </section>
+</div>
+<script>
+(function(){
+  var API='/api/agendamento', token='', itens=[], filtro='';
+  try{token=localStorage.getItem('impl-token')||'';}catch(e){}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  async function api(m,acao,body){
+    var r=await fetch(API+'?acao='+acao,{method:m,headers:{'Content-Type':'application/json','Authorization':token?'Bearer '+token:''},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+    var j=await r.json().catch(function(){return{};}); if(!r.ok) throw new Error(j.erro||('Erro '+r.status)); return j;
+  }
+  var ROT={criado:'Criado',teste:'Teste (não criado)',chamado:'Chamado',pulado:'Pulado',erro:'Erro'};
+  var TXT={desligado:'Nada acontece. Para ligar, um administrador cadastra FOLLOWUP_AUTO na Vercel (teste ou ligado).',teste:'Lê e resume os atendimentos, mas NÃO cria o follow-up. Confira abaixo se está bom.',ligado:'Cria os follow-ups de verdade no Grove FollowUp.'};
+  function quando(t){var d=new Date(t);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+  function desenha(){
+    var l=itens.filter(function(x){return !filtro||x.resultado===filtro;});
+    document.getElementById('lista').innerHTML=l.length?l.map(function(x){
+      var sess=x.sessao?'<a target="_blank" rel="noopener" href="https://app.tous.chat/chat2/sessions/'+esc(x.sessao)+'">atendimento</a>':'';
+      return '<div class="item"><div class="top"><span class="tag t-'+esc(x.resultado)+'">'+esc(ROT[x.resultado]||x.resultado)+'</span>'+
+        '<span>'+quando(x.quando)+'</span><span>'+esc(x.loja||x.contato||'')+'</span><span>'+esc(x.email||'')+'</span><span>'+esc(x.telefone||'')+'</span>'+sess+
+        (x.link?' · <a target="_blank" rel="noopener" href="'+esc(x.link)+'">follow-up</a>':'')+'</div>'+
+        (x.titulo?'<div class="tit">'+esc(x.titulo)+'</div>':'')+(x.descricao?'<div class="desc">'+esc(x.descricao)+'</div>':'')+
+        ((x.motivosNomes||[]).length?'<div class="muted">Motivo: '+esc(x.motivosNomes.join(', '))+(x.resolvido?' · resolvido no atendimento':'')+'</div>':'')+
+        (x.numeroChamado?'<div class="muted">Chamado nº '+esc(x.numeroChamado)+'</div>':'')+
+        (x.motivo&&x.resultado!=='criado'?'<div class="muted">'+esc(x.motivo)+'</div>':'')+'</div>';
+    }).join(''):'<p class="muted">Nada por aqui ainda.</p>';
+  }
+  async function carrega(){
+    try{var j=await api('GET','followup-auto');itens=j.itens||[];
+      var m=document.getElementById('modo');m.textContent=j.modo;m.className='modo m-'+j.modo;document.getElementById('modo-txt').textContent=TXT[j.modo]||'';
+      document.getElementById('teste-box').hidden=!j.admin;desenha();
+    }catch(e){document.getElementById('lista').innerHTML='<p class="muted">'+esc(e.message)+'</p>';}
+  }
+  document.querySelectorAll('.filtros button').forEach(function(b){b.onclick=function(){filtro=b.dataset.f;document.querySelectorAll('.filtros button').forEach(function(x){x.classList.toggle('on',x===b);});desenha();};});
+  document.getElementById('atualizar').onclick=carrega;
+  document.getElementById('f-teste').onsubmit=async function(ev){ev.preventDefault();var msg=document.getElementById('teste-msg');msg.textContent='Processando (pode levar uns 20 segundos)…';
+    try{var j=await api('POST','followup-testar',{sessao:document.getElementById('sessao').value});msg.textContent='Pronto: '+(ROT[j.item&&j.item.resultado]||'feito')+'. Veja no histórico.';carrega();}catch(e){msg.textContent=e.message;}};
+  carrega();
+})();
+</script>
+</body>
+</html>
