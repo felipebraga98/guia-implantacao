@@ -95,20 +95,26 @@ async function sessaoWhatsMenu() { return require('./implantacao.js').loginWhats
 // mesma chamada do botão "Buscar" (por e-mail) do ADM
 async function clientePorEmail(email) {
   const u = await sessaoWhatsMenu();
-  const tokens = [u.token, u.legacyToken, u.accessToken, u.v3Token].filter(Boolean);
-  let ultimoErro = 'sem token';
-  for (const tk of tokens) {
-    const r = await fetch(WM_LEGACY + '/adm/user', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: 'Bearer ' + tk, 'User-Agent': UA, Origin: WM_SITE, Referer: WM_SITE + '/' },
-      body: JSON.stringify({ user: email, type: 'email' }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (r.ok && j && j.user) return { id: j.user.id, slug: (j.profile || {}).slug || '', loja: (j.profile || {}).name || j.user.name || '' };
-    if (r.ok) return null; // respondeu, mas não achou
-    ultimoErro = 'WhatsMenu respondeu ' + r.status;
+  // tenta cada token que a sessão tiver (o ADM antigo pode usar um diferente do relatório)
+  const campos = Object.keys(u).filter((k) => typeof u[k] === 'string' && u[k].length > 20 && /token|jwt|access/i.test(k));
+  const tentativas = [];
+  for (const k of campos) {
+    for (const forma of ['bearer', 'puro']) {
+      const r = await fetch(WM_LEGACY + '/adm/user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/plain, */*', Authorization: (forma === 'bearer' ? 'Bearer ' : '') + u[k], 'User-Agent': UA, Origin: WM_SITE, Referer: WM_SITE + '/' },
+        body: JSON.stringify({ user: email, type: 'email' }),
+      });
+      const txt = await r.text().catch(() => '');
+      let j = null; try { j = JSON.parse(txt); } catch (e) {}
+      if (r.ok && j && j.user) return { id: j.user.id, slug: (j.profile || {}).slug || '', loja: (j.profile || {}).name || j.user.name || '' };
+      if (r.ok && j) return null; // respondeu, mas não achou
+      const cf = /cloudflare|attention required|just a moment|cf-ray/i.test(txt) ? ' [bloqueio Cloudflare]' : '';
+      tentativas.push(k + '/' + forma + '=' + r.status + cf);
+      if (r.status !== 401 && r.status !== 403) break;
+    }
   }
-  throw new Error('Busca do cliente no WhatsMenu falhou (' + ultimoErro + ').');
+  throw new Error('Busca do cliente no WhatsMenu falhou (' + (tentativas.join(', ') || 'a sessão não tem token') + ').');
 }
 
 // ---------- Grove FollowUp ----------
