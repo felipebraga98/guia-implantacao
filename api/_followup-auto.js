@@ -90,30 +90,8 @@ async function mensagens(sessao) {
   }).filter(Boolean).join('\n').slice(-14000);
 }
 
-// ---------- WhatsMenu (login com a conta da integração, a mesma do relatório) ----------
-async function sessaoWhatsMenu() {
-  const usuario = process.env.WM_RELATORIO_EMAIL, senha = process.env.WM_RELATORIO_SENHA;
-  if (!usuario || !senha) throw new Error('Falta WM_RELATORIO_EMAIL / WM_RELATORIO_SENHA na Vercel.');
-  const jar = {};
-  const guarda = (r) => {
-    const lista = typeof r.headers.getSetCookie === 'function' ? r.headers.getSetCookie() : (r.headers.get('set-cookie') ? [r.headers.get('set-cookie')] : []);
-    for (const c of lista) { const kv = String(c).split(';')[0]; const i = kv.indexOf('='); if (i > 0) jar[kv.slice(0, i).trim()] = kv.slice(i + 1); }
-  };
-  const cookie = () => Object.entries(jar).map(([k, v]) => k + '=' + v).join('; ');
-  let r = await fetch(WM_SITE + '/api/auth/csrf', { headers: { 'User-Agent': UA } }); guarda(r);
-  const { csrfToken } = await r.json().catch(() => ({}));
-  if (!csrfToken) throw new Error('O WhatsMenu não respondeu ao login (csrf).');
-  r = await fetch(WM_SITE + '/api/auth/callback/credentials', {
-    method: 'POST', redirect: 'manual',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Cookie: cookie(), 'User-Agent': UA, Origin: WM_SITE, Referer: WM_SITE + '/adm/client' },
-    body: new URLSearchParams({ username: usuario, password: senha, ip: '', userAgent: UA, csrfToken, callbackUrl: WM_SITE + '/dashboard/request', json: 'true' }).toString(),
-  });
-  guarda(r);
-  r = await fetch(WM_SITE + '/api/auth/session', { headers: { Cookie: cookie(), 'User-Agent': UA } });
-  const s = await r.json().catch(() => ({}));
-  if (!s || !s.user) throw new Error('Não consegui entrar no WhatsMenu com a conta da integração.');
-  return s.user;
-}
+// ---------- WhatsMenu: usa o MESMO login do relatório (api/implantacao.js) ----------
+async function sessaoWhatsMenu() { return require('./implantacao.js').loginWhatsMenu(); }
 // mesma chamada do botão "Buscar" (por e-mail) do ADM
 async function clientePorEmail(email) {
   const u = await sessaoWhatsMenu();
@@ -199,9 +177,14 @@ async function resumirComIA(conversa, loja, listaMotivos) {
 }
 
 // ---------- fluxo ----------
-async function processarSessao(s, { forcar } = {}) {
+async function processarSessao(s, opts) {
+  const base = {};
+  try { return await processarSessaoInterno(s, opts || {}, base); }
+  catch (e) { return registrar(Object.assign(base, { resultado: 'erro', motivo: limpa(e.message, 200) })); }
+}
+async function processarSessaoInterno(s, { forcar }, base) {
   const d = dadosDaSessao(s);
-  const base = { sessao: d.sessao, protocolo: d.protocolo, contato: d.nome, telefone: d.telefone, atendente: d.atendente };
+  Object.assign(base, { sessao: d.sessao, protocolo: d.protocolo, contato: d.nome, telefone: d.telefone, atendente: d.atendente });
   if (!forcar && !atendentes().some((a) => semAcento(d.atendente).includes(a))) return null; // não é meu: ignora sem registrar
   if (!d.email) d.email = await emailDoContato(d.contatoId);
   if (!d.email) return registrar(Object.assign(base, { resultado: 'pulado', motivo: 'Contato sem e-mail' }));

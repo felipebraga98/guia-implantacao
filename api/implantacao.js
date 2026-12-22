@@ -170,6 +170,13 @@ const WM_SITE = 'https://new.whatsmenu.com.br', WM_API = 'https://two.whatsmenu.
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const CAB_SITE = { Origin: 'https://new.whatsmenu.com.br', Referer: 'https://new.whatsmenu.com.br/adm/report/implemented-reports', Accept: 'application/json, text/plain, */*', 'Accept-Language': 'pt-BR,pt;q=0.9' };
 async function tokenWhatsMenu() {
+  const u = await loginWhatsMenu();
+  const tk = u && u.v3Token;
+  if (!tk) throw new Error('Não consegui entrar no WhatsMenu com a conta da integração. Confira o e-mail e a senha na Vercel.');
+  return tk;
+}
+/** Faz o login no ADM e devolve o "user" da sessão (tem os tokens). Usado também pelo follow-up automático. */
+async function loginWhatsMenu() {
   const usuario = process.env.WM_RELATORIO_EMAIL, senha = process.env.WM_RELATORIO_SENHA;
   if (!usuario || !senha) throw new Error('Falta cadastrar WM_RELATORIO_EMAIL e WM_RELATORIO_SENHA nas variáveis da Vercel.');
   const jar = {};
@@ -189,9 +196,8 @@ async function tokenWhatsMenu() {
   guarda(r);
   r = await fetch(WM_SITE + '/api/auth/session', { headers: { Cookie: cookie(), 'User-Agent': UA } });
   const s = await r.json().catch(() => ({}));
-  const tk = s && s.user && s.user.v3Token;
-  if (!tk) throw new Error('Não consegui entrar no WhatsMenu com a conta da integração. Confira o e-mail e a senha na Vercel.');
-  return tk;
+  if (!s || !s.user) throw new Error('Não consegui entrar no WhatsMenu com a conta da integração. Confira o e-mail e a senha na Vercel.');
+  return s.user;
 }
 const STATUS_WM = { at_risk: 'Em risco', growing: 'Em crescimento', growth: 'Em crescimento', in_growth: 'Em crescimento' };
 async function relatorioWhatsMenu(dias) {
@@ -762,3 +768,4 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ erro: 'Não foi possível acessar o banco agora. Tente de novo em instantes.' });
   }
 };
+module.exports.loginWhatsMenu = loginWhatsMenu;
